@@ -2,6 +2,7 @@ import {
   BookOpen,
   Compass,
   Flame,
+  History,
   Library,
   LogOut,
   Plus,
@@ -13,7 +14,13 @@ import {
 import { ROLE_META } from '../data/authData';
 import type { StudentProfile, UserRole } from '../types';
 
-export type ActiveTab = 'hub' | 'log' | 'search' | 'catalog' | 'badges';
+export type ActiveTab =
+  | 'hub'
+  | 'log'
+  | 'history'
+  | 'search'
+  | 'catalog'
+  | 'badges';
 
 interface HeaderProps {
   role: UserRole;
@@ -33,9 +40,10 @@ interface HeaderProps {
 const TABS: { id: ActiveTab; label: string; icon: typeof Compass }[] = [
   { id: 'hub', label: 'Quest Hub', icon: Compass },
   { id: 'log', label: 'My Reading Log', icon: BookOpen },
+  { id: 'history', label: 'History', icon: History },
   { id: 'search', label: 'Book Search', icon: Search },
-  { id: 'catalog', label: 'Library Catalog', icon: Library },
-  { id: 'badges', label: 'Badges & Class', icon: Trophy },
+  { id: 'catalog', label: 'Catalog', icon: Library },
+  { id: 'badges', label: 'Badges', icon: Trophy },
 ];
 
 export function Header({

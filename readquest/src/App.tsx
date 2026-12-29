@@ -26,6 +26,7 @@ import { LibraryDashboard } from './components/LibraryDashboard';
 import { LogReadingModal } from './components/LogReadingModal';
 import { ProfileModal } from './components/ProfileModal';
 import { QuestHub } from './components/QuestHub';
+import { ReadingHistoryPage } from './components/ReadingHistoryPage';
 import { ReadingLogView } from './components/ReadingLogView';
 import { ScannerModal } from './components/ScannerModal';
 import { TeacherDashboard } from './components/TeacherDashboard';
@@ -162,10 +163,16 @@ export function App() {
           currentUserId,
         })
       );
+      if (currentUser && currentUser.role === 'student') {
+        localStorage.setItem(
+          `readquest_student_data_${currentUser.id}`,
+          JSON.stringify({ profile, books, logs })
+        );
+      }
     } catch {
       // Ignore storage quota errors
     }
-  }, [profile, books, logs, catalog, reviews, accounts, currentUserId]);
+  }, [profile, books, logs, catalog, reviews, accounts, currentUserId, currentUser]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -193,13 +200,45 @@ export function App() {
   function completeSignIn(account: AuthAccount) {
     setCurrentUserId(account.id);
     if (account.role === 'student') {
-      setProfile((prev) => ({
-        ...prev,
-        name: account.name,
-        grade: account.grade ?? prev.grade,
-        school: account.school,
-        avatarEmoji: account.avatarEmoji ?? prev.avatarEmoji,
-      }));
+      try {
+        const raw = localStorage.getItem(
+          `readquest_student_data_${account.id}`
+        );
+        if (raw) {
+          const saved = JSON.parse(raw) as {
+            profile: StudentProfile;
+            books: Book[];
+            logs: ReadingLogEntry[];
+          };
+          setProfile(saved.profile);
+          setBooks(saved.books);
+          setLogs(saved.logs);
+        } else if (account.id === 'acc-student-1') {
+          setProfile(INITIAL_PROFILE);
+          setBooks(INITIAL_BOOKS);
+          setLogs(INITIAL_LOGS);
+        } else {
+          setProfile({
+            name: account.name,
+            grade: account.grade ?? 'Grade 5',
+            school: account.school,
+            avatarEmoji: account.avatarEmoji ?? '🦊',
+            monthlyBookGoal: 6,
+            weeklyMinuteGoal: 150,
+          });
+          setBooks([]);
+          setLogs([]);
+        }
+      } catch {
+        setProfile({
+          name: account.name,
+          grade: account.grade ?? 'Grade 5',
+          school: account.school,
+          avatarEmoji: account.avatarEmoji ?? '🦊',
+          monthlyBookGoal: 6,
+          weeklyMinuteGoal: 150,
+        });
+      }
       setActiveTab('hub');
     }
     showToast(`Welcome, ${account.name}!`);
@@ -816,6 +855,14 @@ export function App() {
                   setBookFormOpen(true);
                 }}
                 onOpenReviews={(book) => setReviewTarget(book)}
+              />
+            )}
+
+            {activeTab === 'history' && (
+              <ReadingHistoryPage
+                profile={profile}
+                books={books}
+                logs={logs}
               />
             )}
 
