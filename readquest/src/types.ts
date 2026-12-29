@@ -47,6 +47,8 @@ export interface LibraryCatalogBook {
   coverGradient: string;
   coverEmoji: string;
   available: boolean;
+  isbn?: string;
+  qrCode?: string;
 }
 
 export interface StudentProfile {

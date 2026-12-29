@@ -5,6 +5,7 @@ import {
   Library,
   LogOut,
   Plus,
+  QrCode,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ interface HeaderProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenLogModal: () => void;
+  onOpenScanner: () => void;
   onOpenProfileModal: () => void;
   onSignOut: () => void;
   profile: StudentProfile;
@@ -40,6 +42,7 @@ export function Header({
   activeTab,
   onSelectTab,
   onOpenLogModal,
+  onOpenScanner,
   onOpenProfileModal,
   onSignOut,
   profile,
@@ -135,6 +138,16 @@ export function Header({
                       {totalXp} XP
                     </div>
                   </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenScanner}
+                  title="Scan QR Code or Barcode"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span className="hidden sm:inline">Scan</span>
                 </button>
 
                 <button

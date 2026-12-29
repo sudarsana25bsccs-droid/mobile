@@ -243,6 +243,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-emerald-500 via-teal-400 to-cyan-400',
     coverEmoji: '🤖',
     available: true,
+    isbn: '9780316381994',
+    qrCode: 'RQ-LIB-001',
   },
   {
     id: 'cat-2',
@@ -256,6 +258,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-orange-500 via-red-500 to-rose-600',
     coverEmoji: '🐉',
     available: true,
+    isbn: '9780545349185',
+    qrCode: 'RQ-LIB-002',
   },
   {
     id: 'cat-3',
@@ -269,6 +273,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-indigo-600 via-violet-500 to-purple-500',
     coverEmoji: '🔍',
     available: true,
+    isbn: '9780142401200',
+    qrCode: 'RQ-LIB-003',
   },
   {
     id: 'cat-4',
@@ -282,6 +288,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-pink-500 via-rose-400 to-amber-400',
     coverEmoji: '🎨',
     available: false,
+    isbn: '9780062472472',
+    qrCode: 'RQ-LIB-004',
   },
   {
     id: 'cat-5',
@@ -295,6 +303,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-teal-500 via-emerald-400 to-lime-400',
     coverEmoji: '🌬️',
     available: true,
+    isbn: '9780147510426',
+    qrCode: 'RQ-LIB-005',
   },
   {
     id: 'cat-6',
@@ -308,6 +318,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-blue-600 via-indigo-500 to-violet-600',
     coverEmoji: '🪐',
     available: true,
+    isbn: '9781426309489',
+    qrCode: 'RQ-LIB-006',
   },
   {
     id: 'cat-7',
@@ -321,6 +333,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-sky-400 via-cyan-400 to-teal-400',
     coverEmoji: '🌟',
     available: true,
+    isbn: '9780375869020',
+    qrCode: 'RQ-LIB-007',
   },
   {
     id: 'cat-8',
@@ -334,6 +348,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-purple-600 via-fuchsia-500 to-pink-400',
     coverEmoji: '🌙',
     available: true,
+    isbn: '9781616205676',
+    qrCode: 'RQ-LIB-008',
   },
   {
     id: 'cat-9',
@@ -347,6 +363,8 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     coverGradient: 'from-cyan-500 via-sky-500 to-blue-500',
     coverEmoji: '🐬',
     available: false,
+    isbn: '9780547328614',
+    qrCode: 'RQ-LIB-009',
   },
 ];
 

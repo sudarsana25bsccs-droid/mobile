@@ -21,6 +21,7 @@ import { LogReadingModal } from './components/LogReadingModal';
 import { ProfileModal } from './components/ProfileModal';
 import { QuestHub } from './components/QuestHub';
 import { ReadingLogView } from './components/ReadingLogView';
+import { ScannerModal } from './components/ScannerModal';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { DEMO_ACCOUNTS } from './data/authData';
 import {
@@ -119,6 +120,7 @@ export function App() {
     undefined
   );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const currentUser = useMemo(
@@ -454,6 +456,128 @@ export function App() {
     showToast(`Added "${book.title}" to the School Library Catalog!`);
   }
 
+  function handleBorrowScannedCatalogBook(
+    item: LibraryCatalogBook,
+    initialMinutes: number,
+    initialPages: number
+  ) {
+    const today = new Date().toISOString().slice(0, 10);
+    const existing = books.find(
+      (b) => b.title.toLowerCase() === item.title.toLowerCase()
+    );
+    const targetId = existing ? existing.id : `book-${Date.now()}`;
+
+    if (existing) {
+      setBooks((prev) =>
+        prev.map((b) =>
+          b.id === existing.id
+            ? {
+                ...b,
+                status: 'reading',
+                pagesRead: Math.min(b.totalPages, b.pagesRead + initialPages),
+                startedAt: b.startedAt ?? today,
+              }
+            : b
+        )
+      );
+    } else {
+      const pagesDone = Math.min(item.totalPages, Math.max(0, initialPages));
+      setBooks((prev) => [
+        {
+          id: targetId,
+          title: item.title,
+          author: item.author,
+          genre: item.genre,
+          totalPages: item.totalPages,
+          pagesRead: pagesDone,
+          status: pagesDone >= item.totalPages ? 'completed' : 'reading',
+          coverGradient: item.coverGradient,
+          coverEmoji: item.coverEmoji,
+          gradeLevel: item.gradeLevel,
+          startedAt: today,
+        },
+        ...prev,
+      ]);
+    }
+
+    setCatalog((prev) =>
+      prev.map((c) => (c.id === item.id ? { ...c, available: false } : c))
+    );
+
+    const xpEarned = initialPages + initialMinutes * 2;
+    if (initialMinutes > 0 || initialPages > 0) {
+      setLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          bookId: targetId,
+          date: today,
+          minutes: initialMinutes,
+          pagesRead: initialPages,
+          note: `Borrowed via QR/Barcode scan (${item.qrCode ?? item.isbn ?? item.id})`,
+          xpEarned,
+        },
+        ...prev,
+      ]);
+    }
+
+    setScannerOpen(false);
+    showToast(
+      `Borrowed & logged "${item.title}"!${xpEarned > 0 ? ` +${xpEarned} XP` : ''}`
+    );
+  }
+
+  function handleBorrowCustomScannedBook(payload: {
+    title: string;
+    author: string;
+    genre: Genre;
+    totalPages: number;
+    scannedCode: string;
+    initialMinutes: number;
+    initialPages: number;
+  }) {
+    const today = new Date().toISOString().slice(0, 10);
+    const newId = `book-${Date.now()}`;
+    const pagesDone = Math.min(
+      payload.totalPages,
+      Math.max(0, payload.initialPages)
+    );
+
+    setBooks((prev) => [
+      {
+        id: newId,
+        title: payload.title,
+        author: payload.author,
+        genre: payload.genre,
+        totalPages: payload.totalPages,
+        pagesRead: pagesDone,
+        status: pagesDone >= payload.totalPages ? 'completed' : 'reading',
+        coverGradient: 'from-sky-500 via-indigo-500 to-purple-500',
+        coverEmoji: '📖',
+        startedAt: today,
+      },
+      ...prev,
+    ]);
+
+    const xpEarned = payload.initialPages + payload.initialMinutes * 2;
+    if (payload.initialMinutes > 0 || payload.initialPages > 0) {
+      setLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          bookId: newId,
+          date: today,
+          minutes: payload.initialMinutes,
+          pagesRead: payload.initialPages,
+          note: `Borrowed via barcode scan (${payload.scannedCode})`,
+          xpEarned,
+        },
+        ...prev,
+      ]);
+    }
+
+    setScannerOpen(false);
+    showToast(`Borrowed & logged "${payload.title}"! +${xpEarned} XP`);
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
@@ -531,6 +655,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenLogModal={() => handleOpenLogForBook(undefined)}
+        onOpenScanner={() => setScannerOpen(true)}
         onOpenProfileModal={() => setProfileModalOpen(true)}
         onSignOut={handleSignOut}
         profile={profile}
@@ -634,6 +759,15 @@ export function App() {
             showToast('Profile & reading goals updated!');
           }}
           onResetDemo={handleResetDemo}
+        />
+      )}
+
+      {scannerOpen && (
+        <ScannerModal
+          catalog={catalog}
+          onClose={() => setScannerOpen(false)}
+          onBorrowCatalogBook={handleBorrowScannedCatalogBook}
+          onBorrowCustomBook={handleBorrowCustomScannedBook}
         />
       )}
 
