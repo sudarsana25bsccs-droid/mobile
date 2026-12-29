@@ -58,6 +58,8 @@ export interface StudentProfile {
   avatarEmoji: string;
   monthlyBookGoal: number;
   weeklyMinuteGoal: number;
+  weeklyDaysGoal?: number;
+  monthlyPageGoal?: number;
 }
 
 export interface BadgeInfo {

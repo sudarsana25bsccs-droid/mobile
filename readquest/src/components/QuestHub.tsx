@@ -21,6 +21,7 @@ import type {
 import { AnimatedBadgeCard } from './AnimatedBadgeCard';
 import type { ReviewTargetBook } from './BookReviewsModal';
 import { BookCover } from './BookCover';
+import { ReadingGoalTracker } from './ReadingGoalTracker';
 import { StarRating } from './StarRating';
 
 interface QuestHubProps {
@@ -42,6 +43,8 @@ interface QuestHubProps {
     streak: number;
     weeklyDays: { label: string; date: string; minutes: number }[];
     weeklyMinutes: number;
+    weeklyActiveDays: number;
+    monthlyPages: number;
     genreCounts: Partial<Record<Genre, number>>;
     unlockedBadgesCount: number;
     badges: BadgeInfo[];
@@ -51,6 +54,13 @@ interface QuestHubProps {
   onLogForBook: (bookId: string) => void;
   onRateBook: (bookId: string, rating: number) => void;
   onOpenReviews: (book: ReviewTargetBook) => void;
+  onUpdateGoals: (goals: {
+    weeklyMinuteGoal: number;
+    weeklyDaysGoal: number;
+    monthlyBookGoal: number;
+    monthlyPageGoal: number;
+  }) => void;
+  onOpenQuickLog: () => void;
   onOpenCatalog: () => void;
   onOpenBadges: () => void;
   onOpenReadingLog: () => void;
@@ -117,6 +127,8 @@ export function QuestHub({
   onLogForBook,
   onRateBook,
   onOpenReviews,
+  onUpdateGoals,
+  onOpenQuickLog,
   onOpenCatalog,
   onOpenBadges,
   onOpenReadingLog,
@@ -304,6 +316,18 @@ export function QuestHub({
           </div>
         </div>
       </section>
+
+      {/* Weekly & Monthly Reading Goal Tracker */}
+      <ReadingGoalTracker
+        profile={profile}
+        weeklyMinutes={stats.weeklyMinutes}
+        weeklyActiveDays={stats.weeklyActiveDays}
+        weeklyDays={stats.weeklyDays}
+        completedCount={stats.completedCount}
+        monthlyPages={stats.monthlyPages}
+        onUpdateGoals={onUpdateGoals}
+        onQuickLog={onOpenQuickLog}
+      />
 
       {/* Reading Progress: Currently Reading Shelf */}
       <section className="space-y-3">

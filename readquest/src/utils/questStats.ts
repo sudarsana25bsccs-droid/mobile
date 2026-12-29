@@ -43,9 +43,10 @@ export function computeQuestStats(books: Book[], logs: ReadingLogEntry[]) {
     }
   }
 
-  // Weekly minutes (last 7 days)
+  // Weekly minutes & active days (last 7 days)
   const weeklyDays: { label: string; date: string; minutes: number }[] = [];
   let weeklyMinutes = 0;
+  let weeklyActiveDays = 0;
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
@@ -55,8 +56,18 @@ export function computeQuestStats(books: Book[], logs: ReadingLogEntry[]) {
       .filter((l) => l.date === key)
       .reduce((s, l) => s + l.minutes, 0);
     weeklyMinutes += mins;
+    if (mins > 0) weeklyActiveDays++;
     weeklyDays.push({ label: dayLabel, date: key, minutes: mins });
   }
+
+  // Monthly stats (current YYYY-MM)
+  const currentMonth = today.toISOString().slice(0, 7);
+  const monthlyPages = logs
+    .filter((l) => l.date.startsWith(currentMonth))
+    .reduce((s, l) => s + l.pagesRead, 0);
+  const monthlyCompletedCount = completedBooks.filter((b) =>
+    b.completedAt?.startsWith(currentMonth)
+  ).length;
 
   // Genre breakdown across active + completed books
   const genreCounts: Partial<Record<Genre, number>> = {};
@@ -175,6 +186,9 @@ export function computeQuestStats(books: Book[], logs: ReadingLogEntry[]) {
     streak,
     weeklyDays,
     weeklyMinutes,
+    weeklyActiveDays,
+    monthlyPages,
+    monthlyCompletedCount,
     genreCounts,
     uniqueGenres,
     badges,

@@ -899,6 +899,17 @@ export function App() {
                 onLogForBook={(id) => handleOpenLogForBook(id)}
                 onRateBook={handleRateBook}
                 onOpenReviews={(book) => setReviewTarget(book)}
+                onUpdateGoals={(goals) => {
+                  setProfile((prev) => ({
+                    ...prev,
+                    weeklyMinuteGoal: goals.weeklyMinuteGoal,
+                    weeklyDaysGoal: goals.weeklyDaysGoal,
+                    monthlyBookGoal: goals.monthlyBookGoal,
+                    monthlyPageGoal: goals.monthlyPageGoal,
+                  }));
+                  showToast('Weekly & monthly reading goals updated!');
+                }}
+                onOpenQuickLog={() => handleOpenLogForBook(undefined)}
                 onOpenCatalog={() => setActiveTab('catalog')}
                 onOpenBadges={() => setActiveTab('badges')}
                 onOpenReadingLog={() => setActiveTab('log')}
