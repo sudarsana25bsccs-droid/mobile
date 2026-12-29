@@ -551,7 +551,10 @@ export function App() {
                 onQuickAddPages={handleQuickAddPages}
                 onMarkFinished={handleMarkFinished}
                 onLogForBook={(id) => handleOpenLogForBook(id)}
+                onRateBook={handleRateBook}
                 onOpenCatalog={() => setActiveTab('catalog')}
+                onOpenBadges={() => setActiveTab('badges')}
+                onOpenReadingLog={() => setActiveTab('log')}
               />
             )}
 
