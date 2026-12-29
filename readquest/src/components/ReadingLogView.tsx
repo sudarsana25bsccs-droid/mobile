@@ -69,6 +69,15 @@ export function ReadingLogView({
 
   return (
     <div className="space-y-5 animate-pop">
+      {/* Encouraging Reading Banner */}
+      <div className="rounded-2xl bg-gradient-to-r from-amber-100 via-rose-50 to-indigo-100 border border-amber-200 px-4 py-3 flex items-center justify-between gap-3">
+        <p className="text-xs sm:text-sm font-bold text-slate-700">
+          ✨ <span className="text-indigo-700">Every book you log brings a new adventure!</span>{' '}
+          Keep adding your reading sessions to level up and unlock shiny badges.
+        </p>
+        <span className="text-lg shrink-0">📖</span>
+      </div>
+
       {/* Top Controls */}
       <div className="quest-card rounded-3xl bg-white border border-amber-100 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-2 bg-amber-50 p-1 rounded-2xl border border-amber-100 w-fit">

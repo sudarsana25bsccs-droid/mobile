@@ -21,6 +21,7 @@ import type {
 import { AnimatedBadgeCard } from './AnimatedBadgeCard';
 import type { ReviewTargetBook } from './BookReviewsModal';
 import { BookCover } from './BookCover';
+import { MotivationalBanner } from './MotivationalBanner';
 import { ReadingGoalTracker } from './ReadingGoalTracker';
 import { StarRating } from './StarRating';
 
@@ -257,6 +258,14 @@ export function QuestHub({
           </div>
         </div>
       </section>
+
+      {/* Daily Motivational Reading Boost */}
+      <MotivationalBanner
+        studentName={profile.name}
+        streak={stats.streak}
+        completedCount={stats.completedCount}
+        monthlyBookGoal={profile.monthlyBookGoal}
+      />
 
       {/* Quick Stat Pills */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
