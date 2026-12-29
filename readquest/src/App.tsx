@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Award, Sparkles, X } from 'lucide-react';
 import { type AuthPageMode } from './components/auth/AuthShell';
 import {
   LibraryLoginPage,
@@ -40,6 +40,7 @@ import {
 } from './data/mockData';
 import type {
   AuthAccount,
+  BadgeInfo,
   Book,
   BookReview,
   BookStatus,
@@ -142,7 +143,14 @@ export function App() {
   const [reviewTarget, setReviewTarget] = useState<ReviewTargetBook | null>(
     null
   );
+  const [newlyUnlockedBadge, setNewlyUnlockedBadge] =
+    useState<BadgeInfo | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const prevUnlockedRef = useRef<{ userId: string | null; ids: Set<string> }>({
+    userId: initial.currentUserId,
+    ids: new Set(),
+  });
 
   const currentUser = useMemo(
     () => accounts.find((a) => a.id === currentUserId) ?? null,
@@ -300,6 +308,37 @@ export function App() {
   }
 
   const stats = useMemo(() => computeQuestStats(books, logs), [books, logs]);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'student') return;
+
+    const currentUnlockedIds = new Set(
+      stats.badges.filter((b) => b.unlocked).map((b) => b.id)
+    );
+
+    if (prevUnlockedRef.current.userId !== currentUser.id) {
+      prevUnlockedRef.current = {
+        userId: currentUser.id,
+        ids: currentUnlockedIds,
+      };
+      return;
+    }
+
+    if (prevUnlockedRef.current.ids.size === 0 && currentUnlockedIds.size > 0 && books.length > 0 && logs.length > 0) {
+      // Initial hydration for already-signed-in student
+      prevUnlockedRef.current.ids = currentUnlockedIds;
+      return;
+    }
+
+    const fresh = stats.badges.find(
+      (b) => b.unlocked && !prevUnlockedRef.current.ids.has(b.id)
+    );
+    prevUnlockedRef.current.ids = currentUnlockedIds;
+
+    if (fresh) {
+      setNewlyUnlockedBadge(fresh);
+    }
+  }, [stats.badges, currentUser, books.length, logs.length]);
 
   function handleQuickAddPages(bookId: string, pages: number) {
     const today = new Date().toISOString().slice(0, 10);
@@ -789,7 +828,36 @@ export function App() {
           />
         )}
 
-        {toast && (
+        {newlyUnlockedBadge && (
+        <div className="fixed bottom-20 right-5 z-50 animate-pop max-w-sm rounded-3xl bg-white border-2 border-amber-300 shadow-2xl p-4 flex items-center gap-3.5">
+          <div
+            className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${newlyUnlockedBadge.gradient} flex items-center justify-center text-2xl shrink-0 shadow-md`}
+          >
+            {newlyUnlockedBadge.emoji}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+              <Award className="w-3.5 h-3.5" />
+              <span>Milestone Badge Unlocked!</span>
+            </div>
+            <div className="font-display font-bold text-slate-800 truncate">
+              {newlyUnlockedBadge.name}
+            </div>
+            <p className="text-xs text-slate-500 truncate">
+              {newlyUnlockedBadge.description}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNewlyUnlockedBadge(null)}
+            className="p-1 rounded-full text-slate-400 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {toast && (
           <div className="fixed bottom-5 right-5 z-50 animate-pop flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl border border-white/10">
             <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
             <span>{toast}</span>
@@ -973,6 +1041,35 @@ export function App() {
           onAddReview={handleAddReview}
           onDeleteReview={handleDeleteReview}
         />
+      )}
+
+      {newlyUnlockedBadge && (
+        <div className="fixed bottom-20 right-5 z-50 animate-pop max-w-sm rounded-3xl bg-white border-2 border-amber-300 shadow-2xl p-4 flex items-center gap-3.5">
+          <div
+            className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${newlyUnlockedBadge.gradient} flex items-center justify-center text-2xl shrink-0 shadow-md`}
+          >
+            {newlyUnlockedBadge.emoji}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+              <Award className="w-3.5 h-3.5" />
+              <span>Milestone Badge Unlocked!</span>
+            </div>
+            <div className="font-display font-bold text-slate-800 truncate">
+              {newlyUnlockedBadge.name}
+            </div>
+            <p className="text-xs text-slate-500 truncate">
+              {newlyUnlockedBadge.description}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNewlyUnlockedBadge(null)}
+            className="p-1 rounded-full text-slate-400 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       )}
 
       {toast && (
