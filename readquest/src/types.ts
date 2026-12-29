@@ -69,6 +69,25 @@ export interface BadgeInfo {
   progressPct: number;
 }
 
+export type UserRole = 'student' | 'teacher' | 'library';
+
+export interface AuthAccount {
+  id: string;
+  role: UserRole;
+  name: string;
+  email: string;
+  password: string;
+  school: string;
+  // Student-specific
+  grade?: string;
+  studentId?: string;
+  avatarEmoji?: string;
+  // Teacher-specific
+  classroom?: string;
+  // Library-specific
+  libraryCode?: string;
+}
+
 export interface ClassmateEntry {
   id: string;
   name: string;

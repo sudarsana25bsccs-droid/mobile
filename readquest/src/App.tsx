@@ -1,41 +1,78 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { type AuthPageMode } from './components/auth/AuthShell';
+import {
+  LibraryLoginPage,
+  LibraryRegisterPage,
+} from './components/auth/LibraryAuthPages';
+import {
+  StudentLoginPage,
+  StudentRegisterPage,
+} from './components/auth/StudentAuthPages';
+import {
+  TeacherLoginPage,
+  TeacherRegisterPage,
+} from './components/auth/TeacherAuthPages';
 import { BadgesAndClass } from './components/BadgesAndClass';
 import { Header, type ActiveTab } from './components/Header';
 import { LibraryCatalog } from './components/LibraryCatalog';
+import { LibraryDashboard } from './components/LibraryDashboard';
 import { LogReadingModal } from './components/LogReadingModal';
 import { ProfileModal } from './components/ProfileModal';
 import { QuestHub } from './components/QuestHub';
 import { ReadingLogView } from './components/ReadingLogView';
+import { TeacherDashboard } from './components/TeacherDashboard';
+import { DEMO_ACCOUNTS } from './data/authData';
 import {
   INITIAL_BOOKS,
   INITIAL_LOGS,
   INITIAL_PROFILE,
+  LIBRARY_CATALOG,
 } from './data/mockData';
 import type {
+  AuthAccount,
   Book,
   Genre,
   LibraryCatalogBook,
   ReadingLogEntry,
   StudentProfile,
+  UserRole,
 } from './types';
 import { computeQuestStats } from './utils/questStats';
 
-const STORAGE_KEY = 'readquest_state_v1';
+const STORAGE_KEY = 'readquest_state_v2';
 
 interface SavedState {
   profile: StudentProfile;
   books: Book[];
   logs: ReadingLogEntry[];
+  catalog: LibraryCatalogBook[];
+  accounts: AuthAccount[];
+  currentUserId: string | null;
 }
 
 function loadSavedState(): SavedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as SavedState;
-      if (parsed.profile && Array.isArray(parsed.books) && Array.isArray(parsed.logs)) {
-        return parsed;
+      const parsed = JSON.parse(raw) as Partial<SavedState>;
+      if (
+        parsed.profile &&
+        Array.isArray(parsed.books) &&
+        Array.isArray(parsed.logs)
+      ) {
+        return {
+          profile: parsed.profile,
+          books: parsed.books,
+          logs: parsed.logs,
+          catalog: Array.isArray(parsed.catalog)
+            ? parsed.catalog
+            : LIBRARY_CATALOG,
+          accounts: Array.isArray(parsed.accounts)
+            ? parsed.accounts
+            : DEMO_ACCOUNTS,
+          currentUserId: parsed.currentUserId ?? null,
+        };
       }
     }
   } catch {
@@ -45,14 +82,36 @@ function loadSavedState(): SavedState {
     profile: INITIAL_PROFILE,
     books: INITIAL_BOOKS,
     logs: INITIAL_LOGS,
+    catalog: LIBRARY_CATALOG,
+    accounts: DEMO_ACCOUNTS,
+    currentUserId: null,
   };
+}
+
+function parseHashAuth(): { role: UserRole; mode: AuthPageMode } {
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  const parts = hash.split('/');
+  const mode: AuthPageMode = parts[0] === 'register' ? 'register' : 'login';
+  const role: UserRole =
+    parts[1] === 'teacher' || parts[1] === 'library' ? parts[1] : 'student';
+  return { role, mode };
 }
 
 export function App() {
   const initial = useMemo(() => loadSavedState(), []);
+  const initialAuth = useMemo(() => parseHashAuth(), []);
+
+  const [accounts, setAccounts] = useState<AuthAccount[]>(initial.accounts);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    initial.currentUserId
+  );
+  const [authRole, setAuthRole] = useState<UserRole>(initialAuth.role);
+  const [authMode, setAuthMode] = useState<AuthPageMode>(initialAuth.mode);
+
   const [profile, setProfile] = useState<StudentProfile>(initial.profile);
   const [books, setBooks] = useState<Book[]>(initial.books);
   const [logs, setLogs] = useState<ReadingLogEntry[]>(initial.logs);
+  const [catalog, setCatalog] = useState<LibraryCatalogBook[]>(initial.catalog);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('hub');
   const [logModalOpen, setLogModalOpen] = useState(false);
@@ -62,22 +121,120 @@ export function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  const currentUser = useMemo(
+    () => accounts.find((a) => a.id === currentUserId) ?? null,
+    [accounts, currentUserId]
+  );
+
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ profile, books, logs })
+        JSON.stringify({
+          profile,
+          books,
+          logs,
+          catalog,
+          accounts,
+          currentUserId,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [profile, books, logs]);
+  }, [profile, books, logs, catalog, accounts, currentUserId]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      window.location.hash = `#/${authMode}/${authRole}`;
+    }
+  }, [authMode, authRole, currentUser]);
+
+  useEffect(() => {
+    function onHashChange() {
+      const parsed = parseHashAuth();
+      setAuthRole(parsed.role);
+      setAuthMode(parsed.mode);
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   function showToast(message: string) {
     setToast(message);
     window.setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
     }, 3400);
+  }
+
+  function completeSignIn(account: AuthAccount) {
+    setCurrentUserId(account.id);
+    if (account.role === 'student') {
+      setProfile((prev) => ({
+        ...prev,
+        name: account.name,
+        grade: account.grade ?? prev.grade,
+        school: account.school,
+        avatarEmoji: account.avatarEmoji ?? prev.avatarEmoji,
+      }));
+      setActiveTab('hub');
+    }
+    showToast(`Welcome, ${account.name}!`);
+  }
+
+  function handleRoleLogin(
+    role: UserRole,
+    identifier: string,
+    password: string
+  ): string | null {
+    const idLower = identifier.toLowerCase();
+    const match = accounts.find(
+      (a) =>
+        a.role === role &&
+        (a.email.toLowerCase() === idLower ||
+          a.studentId?.toLowerCase() === idLower ||
+          a.libraryCode?.toLowerCase() === idLower)
+    );
+    if (!match) {
+      return `No ${role} account found for "${identifier}".`;
+    }
+    if (match.password !== password) {
+      return 'Incorrect password. Please try again.';
+    }
+    completeSignIn(match);
+    return null;
+  }
+
+  function handleRoleRegister(newAccount: Omit<AuthAccount, 'id'>): string | null {
+    const exists = accounts.some(
+      (a) =>
+        a.role === newAccount.role &&
+        a.email.toLowerCase() === newAccount.email.toLowerCase()
+    );
+    if (exists) {
+      return `A ${newAccount.role} account with this email already exists.`;
+    }
+    const created: AuthAccount = {
+      ...newAccount,
+      id: `acc-${newAccount.role}-${Date.now()}`,
+    };
+    setAccounts((prev) => [...prev, created]);
+    completeSignIn(created);
+    return null;
+  }
+
+  function handleDemoLogin(role: UserRole) {
+    const demo = accounts.find((a) => a.role === role);
+    if (demo) completeSignIn(demo);
+  }
+
+  function handleSignOut() {
+    if (currentUser) {
+      setAuthRole(currentUser.role);
+      setAuthMode('login');
+    }
+    setCurrentUserId(null);
+    showToast('Signed out of ReadQuest.');
   }
 
   const stats = useMemo(() => computeQuestStats(books, logs), [books, logs]);
@@ -283,21 +440,99 @@ export function App() {
     );
   }
 
+  function handleToggleCatalogAvailability(catalogId: string) {
+    setCatalog((prev) =>
+      prev.map((c) =>
+        c.id === catalogId ? { ...c, available: !c.available } : c
+      )
+    );
+    showToast('Library catalog status updated!');
+  }
+
+  function handleAddCatalogBook(book: Omit<LibraryCatalogBook, 'id'>) {
+    setCatalog((prev) => [{ ...book, id: `cat-${Date.now()}` }, ...prev]);
+    showToast(`Added "${book.title}" to the School Library Catalog!`);
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
     setLogs(INITIAL_LOGS);
+    setCatalog(LIBRARY_CATALOG);
     setProfileModalOpen(false);
     showToast('Demo library data restored!');
+  }
+
+  // Separate Login & Registration pages for Student, Teacher, and Library
+  if (!currentUser) {
+    return (
+      <>
+        {authRole === 'student' && authMode === 'login' && (
+          <StudentLoginPage
+            onLogin={(id, pw) => handleRoleLogin('student', id, pw)}
+            onDemoLogin={() => handleDemoLogin('student')}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+        {authRole === 'student' && authMode === 'register' && (
+          <StudentRegisterPage
+            onRegister={handleRoleRegister}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+        {authRole === 'teacher' && authMode === 'login' && (
+          <TeacherLoginPage
+            onLogin={(id, pw) => handleRoleLogin('teacher', id, pw)}
+            onDemoLogin={() => handleDemoLogin('teacher')}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+        {authRole === 'teacher' && authMode === 'register' && (
+          <TeacherRegisterPage
+            onRegister={handleRoleRegister}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+        {authRole === 'library' && authMode === 'login' && (
+          <LibraryLoginPage
+            onLogin={(id, pw) => handleRoleLogin('library', id, pw)}
+            onDemoLogin={() => handleDemoLogin('library')}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+        {authRole === 'library' && authMode === 'register' && (
+          <LibraryRegisterPage
+            onRegister={handleRoleRegister}
+            onSwitchRole={setAuthRole}
+            onSwitchMode={setAuthMode}
+          />
+        )}
+
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 animate-pop flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl border border-white/10">
+            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
+      </>
+    );
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFBF5]">
       <Header
+        role={currentUser.role}
+        accountName={currentUser.name}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenLogModal={() => handleOpenLogForBook(undefined)}
         onOpenProfileModal={() => setProfileModalOpen(true)}
+        onSignOut={handleSignOut}
         profile={profile}
         level={stats.level}
         streak={stats.streak}
@@ -305,43 +540,67 @@ export function App() {
       />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {activeTab === 'hub' && (
-          <QuestHub
-            profile={profile}
+        {currentUser.role === 'student' && (
+          <>
+            {activeTab === 'hub' && (
+              <QuestHub
+                profile={profile}
+                books={books}
+                logs={logs}
+                stats={stats}
+                onQuickAddPages={handleQuickAddPages}
+                onMarkFinished={handleMarkFinished}
+                onLogForBook={(id) => handleOpenLogForBook(id)}
+                onOpenCatalog={() => setActiveTab('catalog')}
+              />
+            )}
+
+            {activeTab === 'log' && (
+              <ReadingLogView
+                books={books}
+                logs={logs}
+                onRateBook={handleRateBook}
+                onStartWishlistBook={handleStartWishlistBook}
+                onDeleteLog={handleDeleteLog}
+                onLogForBook={(id) => handleOpenLogForBook(id)}
+              />
+            )}
+
+            {activeTab === 'catalog' && (
+              <LibraryCatalog
+                userBooks={books}
+                catalog={catalog}
+                onAddFromCatalog={handleAddFromCatalog}
+              />
+            )}
+
+            {activeTab === 'badges' && (
+              <BadgesAndClass
+                badges={stats.badges}
+                profile={profile}
+                userXp={stats.totalXp}
+                userCompletedCount={stats.completedCount}
+              />
+            )}
+          </>
+        )}
+
+        {currentUser.role === 'teacher' && (
+          <TeacherDashboard
+            account={currentUser}
+            studentProfile={profile}
             books={books}
             logs={logs}
-            stats={stats}
-            onQuickAddPages={handleQuickAddPages}
-            onMarkFinished={handleMarkFinished}
-            onLogForBook={(id) => handleOpenLogForBook(id)}
-            onOpenCatalog={() => setActiveTab('catalog')}
+            studentStats={stats}
           />
         )}
 
-        {activeTab === 'log' && (
-          <ReadingLogView
-            books={books}
-            logs={logs}
-            onRateBook={handleRateBook}
-            onStartWishlistBook={handleStartWishlistBook}
-            onDeleteLog={handleDeleteLog}
-            onLogForBook={(id) => handleOpenLogForBook(id)}
-          />
-        )}
-
-        {activeTab === 'catalog' && (
-          <LibraryCatalog
-            userBooks={books}
-            onAddFromCatalog={handleAddFromCatalog}
-          />
-        )}
-
-        {activeTab === 'badges' && (
-          <BadgesAndClass
-            badges={stats.badges}
-            profile={profile}
-            userXp={stats.totalXp}
-            userCompletedCount={stats.completedCount}
+        {currentUser.role === 'library' && (
+          <LibraryDashboard
+            account={currentUser}
+            catalog={catalog}
+            onToggleAvailability={handleToggleCatalogAvailability}
+            onAddCatalogBook={handleAddCatalogBook}
           />
         )}
       </main>
@@ -375,7 +634,6 @@ export function App() {
         />
       )}
 
-      {/* Celebratory Toast */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 animate-pop flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl border border-white/10">
           <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />

@@ -6,6 +6,7 @@ import { BookCover } from './BookCover';
 
 interface LibraryCatalogProps {
   userBooks: Book[];
+  catalog?: LibraryCatalogBook[];
   onAddFromCatalog: (
     item: LibraryCatalogBook,
     targetStatus: 'reading' | 'wishlist'
@@ -26,12 +27,13 @@ const ALL_GENRES: ('All' | Genre)[] = [
 
 export function LibraryCatalog({
   userBooks,
+  catalog = LIBRARY_CATALOG,
   onAddFromCatalog,
 }: LibraryCatalogProps) {
   const [selectedGenre, setSelectedGenre] = useState<'All' | Genre>('All');
   const [query, setQuery] = useState('');
 
-  const filtered = LIBRARY_CATALOG.filter((item) => {
+  const filtered = catalog.filter((item) => {
     const matchesGenre =
       selectedGenre === 'All' || item.genre === selectedGenre;
     const q = query.trim().toLowerCase();
