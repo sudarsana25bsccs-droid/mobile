@@ -14,6 +14,7 @@ import {
   TeacherRegisterPage,
 } from './components/auth/TeacherAuthPages';
 import { BadgesAndClass } from './components/BadgesAndClass';
+import { BookSearchPage } from './components/BookSearchPage';
 import { Header, type ActiveTab } from './components/Header';
 import { LibraryCatalog } from './components/LibraryCatalog';
 import { LibraryDashboard } from './components/LibraryDashboard';
@@ -691,6 +692,14 @@ export function App() {
                 onStartWishlistBook={handleStartWishlistBook}
                 onDeleteLog={handleDeleteLog}
                 onLogForBook={(id) => handleOpenLogForBook(id)}
+              />
+            )}
+
+            {activeTab === 'search' && (
+              <BookSearchPage
+                catalog={catalog}
+                userBooks={books}
+                onAddFromCatalog={handleAddFromCatalog}
               />
             )}
 
