@@ -1,6 +1,7 @@
-import { Award, Crown, Lock, Users } from 'lucide-react';
+import { Award, Crown, Users } from 'lucide-react';
 import { CLASSMATES, GENRE_STYLES } from '../data/mockData';
 import type { BadgeInfo, StudentProfile } from '../types';
+import { AnimatedBadgeCard } from './AnimatedBadgeCard';
 
 interface BadgesAndClassProps {
   badges: BadgeInfo[];
@@ -49,60 +50,7 @@ export function BadgesAndClass({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {badges.map((badge) => (
-            <div
-              key={badge.id}
-              className={`quest-card rounded-3xl p-5 border transition-all ${
-                badge.unlocked
-                  ? 'bg-white border-amber-200'
-                  : 'bg-slate-50/80 border-slate-200 opacity-85'
-              }`}
-            >
-              <div className="flex items-start gap-4">
-                <div
-                  className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 shadow-sm ${
-                    badge.unlocked
-                      ? `bg-gradient-to-br ${badge.gradient} text-white`
-                      : 'bg-slate-200 text-slate-400 grayscale'
-                  }`}
-                >
-                  {badge.emoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display font-bold text-slate-800">
-                      {badge.name}
-                    </h3>
-                    {badge.unlocked ? (
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                        Earned!
-                      </span>
-                    ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {badge.description}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <div className="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
-                  <span>Progress</span>
-                  <span>{badge.progressLabel}</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      badge.unlocked
-                        ? `bg-gradient-to-r ${badge.gradient}`
-                        : 'bg-slate-300'
-                    }`}
-                    style={{ width: `${badge.progressPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
+            <AnimatedBadgeCard key={badge.id} badge={badge} />
           ))}
         </div>
       </section>

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   Flame,
-  Lock,
   MessageSquare,
   PlusCircle,
   Sparkles,
@@ -19,6 +18,7 @@ import type {
   ReadingLogEntry,
   StudentProfile,
 } from '../types';
+import { AnimatedBadgeCard } from './AnimatedBadgeCard';
 import type { ReviewTargetBook } from './BookReviewsModal';
 import { BookCover } from './BookCover';
 import { StarRating } from './StarRating';
@@ -543,58 +543,7 @@ export function QuestHub({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {stats.badges.map((badge) => (
-            <div
-              key={badge.id}
-              className={`quest-card rounded-2xl p-4 border transition-all ${
-                badge.unlocked
-                  ? 'bg-white border-amber-200'
-                  : 'bg-slate-50/80 border-slate-200 opacity-85'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 shadow-xs ${
-                    badge.unlocked
-                      ? `bg-gradient-to-br ${badge.gradient} text-white`
-                      : 'bg-slate-200 text-slate-400 grayscale'
-                  }`}
-                >
-                  {badge.emoji}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1">
-                    <h3 className="font-display font-bold text-sm text-slate-800 truncate">
-                      {badge.name}
-                    </h3>
-                    {badge.unlocked ? (
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                        Earned
-                      </span>
-                    ) : (
-                      <Lock className="w-3 h-3 text-slate-400 shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500 truncate">
-                    {badge.description}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${
-                          badge.unlocked
-                            ? `bg-gradient-to-r ${badge.gradient}`
-                            : 'bg-slate-300'
-                        }`}
-                        style={{ width: `${badge.progressPct}%` }}
-                      />
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-500 shrink-0">
-                      {badge.progressLabel}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <AnimatedBadgeCard key={badge.id} badge={badge} compact />
           ))}
         </div>
       </section>
