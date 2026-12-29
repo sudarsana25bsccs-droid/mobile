@@ -560,6 +560,14 @@ export function App() {
     showToast(`Added "${book.title}" to the School Library Catalog!`);
   }
 
+  function handleDeleteCatalogBook(catalogId: string) {
+    const target = catalog.find((c) => c.id === catalogId);
+    setCatalog((prev) => prev.filter((c) => c.id !== catalogId));
+    if (target) {
+      showToast(`Removed "${target.title}" from catalog.`);
+    }
+  }
+
   function handleBorrowScannedCatalogBook(
     item: LibraryCatalogBook,
     initialMinutes: number,
@@ -988,8 +996,14 @@ export function App() {
           <LibraryDashboard
             account={currentUser}
             catalog={catalog}
+            books={books}
+            logs={logs}
+            reviews={reviews}
+            studentProfile={profile}
             onToggleAvailability={handleToggleCatalogAvailability}
             onAddCatalogBook={handleAddCatalogBook}
+            onDeleteCatalogBook={handleDeleteCatalogBook}
+            onDeleteReview={handleDeleteReview}
           />
         )}
       </main>
