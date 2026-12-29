@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { BookOpen, Calendar, Clock, Search, Star, Trash2 } from 'lucide-react';
+import {
+  BookOpen,
+  BookPlus,
+  Calendar,
+  Clock,
+  Edit3,
+  Search,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import { GENRE_STYLES } from '../data/mockData';
 import type { Book, BookStatus, ReadingLogEntry } from '../types';
 import { BookCover } from './BookCover';
@@ -11,6 +20,8 @@ interface ReadingLogViewProps {
   onStartWishlistBook: (bookId: string) => void;
   onDeleteLog: (logId: string) => void;
   onLogForBook: (bookId: string) => void;
+  onOpenAddBook: () => void;
+  onEditBook: (book: Book) => void;
 }
 
 export function ReadingLogView({
@@ -20,6 +31,8 @@ export function ReadingLogView({
   onStartWishlistBook,
   onDeleteLog,
   onLogForBook,
+  onOpenAddBook,
+  onEditBook,
 }: ReadingLogViewProps) {
   const [viewMode, setViewMode] = useState<'books' | 'journal'>('books');
   const [statusFilter, setStatusFilter] = useState<'all' | BookStatus>('all');
@@ -104,7 +117,7 @@ export function ReadingLogView({
             </div>
           )}
 
-          <div className="relative flex-1 sm:w-60">
+          <div className="relative flex-1 sm:w-56">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -114,6 +127,15 @@ export function ReadingLogView({
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenAddBook}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+          >
+            <BookPlus className="w-3.5 h-3.5" />
+            Add Book
+          </button>
         </div>
       </div>
 
@@ -162,6 +184,18 @@ export function ReadingLogView({
                     <p className="text-xs text-slate-500 mt-0.5">
                       {book.author}
                     </p>
+                    {(book.startedAt || book.completedAt) && (
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-medium text-slate-400 mt-1">
+                        {book.startedAt && (
+                          <span>Started: {book.startedAt}</span>
+                        )}
+                        {book.completedAt && (
+                          <span className="text-emerald-600 font-semibold">
+                            Finished: {book.completedAt}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {/* Star Rating for completed books */}
                     {book.status === 'completed' && (
@@ -204,23 +238,33 @@ export function ReadingLogView({
                     </div>
                   </div>
 
-                  {book.status === 'wishlist' ? (
+                  <div className="flex items-center gap-2">
+                    {book.status === 'wishlist' ? (
+                      <button
+                        type="button"
+                        onClick={() => onStartWishlistBook(book.id)}
+                        className="flex-1 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Start Reading
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onLogForBook(book.id)}
+                        className="flex-1 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        + Log Session
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => onStartWishlistBook(book.id)}
-                      className="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition-colors cursor-pointer"
+                      onClick={() => onEditBook(book)}
+                      title="Edit book title, author, or reading dates"
+                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
                     >
-                      Start Reading This Book
+                      <Edit3 className="w-3.5 h-3.5" />
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onLogForBook(book.id)}
-                      className="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      + Log Reading Session
-                    </button>
-                  )}
+                  </div>
                 </div>
               </div>
             );

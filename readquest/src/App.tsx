@@ -14,6 +14,7 @@ import {
   TeacherRegisterPage,
 } from './components/auth/TeacherAuthPages';
 import { BadgesAndClass } from './components/BadgesAndClass';
+import { BookFormModal } from './components/BookFormModal';
 import { BookSearchPage } from './components/BookSearchPage';
 import { Header, type ActiveTab } from './components/Header';
 import { LibraryCatalog } from './components/LibraryCatalog';
@@ -34,6 +35,7 @@ import {
 import type {
   AuthAccount,
   Book,
+  BookStatus,
   Genre,
   LibraryCatalogBook,
   ReadingLogEntry,
@@ -122,6 +124,8 @@ export function App() {
   );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [bookFormOpen, setBookFormOpen] = useState(false);
+  const [editingBook, setEditingBook] = useState<Book | undefined>(undefined);
   const [toast, setToast] = useState<string | null>(null);
 
   const currentUser = useMemo(
@@ -579,6 +583,62 @@ export function App() {
     showToast(`Borrowed & logged "${payload.title}"! +${xpEarned} XP`);
   }
 
+  function handleSaveBookForm(payload: {
+    id?: string;
+    title: string;
+    author: string;
+    genre: Genre;
+    totalPages: number;
+    pagesRead: number;
+    status: BookStatus;
+    startedAt?: string;
+    completedAt?: string;
+    coverGradient: string;
+    coverEmoji: string;
+  }) {
+    if (payload.id) {
+      setBooks((prev) =>
+        prev.map((b) =>
+          b.id === payload.id
+            ? {
+                ...b,
+                title: payload.title,
+                author: payload.author,
+                genre: payload.genre,
+                totalPages: payload.totalPages,
+                pagesRead: payload.pagesRead,
+                status: payload.status,
+                startedAt: payload.startedAt,
+                completedAt: payload.completedAt,
+                coverGradient: payload.coverGradient,
+                coverEmoji: payload.coverEmoji,
+              }
+            : b
+        )
+      );
+      showToast(`Updated "${payload.title}"!`);
+    } else {
+      const created: Book = {
+        id: `book-${Date.now()}`,
+        title: payload.title,
+        author: payload.author,
+        genre: payload.genre,
+        totalPages: payload.totalPages,
+        pagesRead: payload.pagesRead,
+        status: payload.status,
+        rating: payload.status === 'completed' ? 5 : undefined,
+        startedAt: payload.startedAt,
+        completedAt: payload.completedAt,
+        coverGradient: payload.coverGradient,
+        coverEmoji: payload.coverEmoji,
+      };
+      setBooks((prev) => [created, ...prev]);
+      showToast(`Added "${payload.title}" to your reading log!`);
+    }
+    setBookFormOpen(false);
+    setEditingBook(undefined);
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
@@ -692,6 +752,14 @@ export function App() {
                 onStartWishlistBook={handleStartWishlistBook}
                 onDeleteLog={handleDeleteLog}
                 onLogForBook={(id) => handleOpenLogForBook(id)}
+                onOpenAddBook={() => {
+                  setEditingBook(undefined);
+                  setBookFormOpen(true);
+                }}
+                onEditBook={(book) => {
+                  setEditingBook(book);
+                  setBookFormOpen(true);
+                }}
               />
             )}
 
@@ -777,6 +845,17 @@ export function App() {
           onClose={() => setScannerOpen(false)}
           onBorrowCatalogBook={handleBorrowScannedCatalogBook}
           onBorrowCustomBook={handleBorrowCustomScannedBook}
+        />
+      )}
+
+      {bookFormOpen && (
+        <BookFormModal
+          existingBook={editingBook}
+          onClose={() => {
+            setBookFormOpen(false);
+            setEditingBook(undefined);
+          }}
+          onSave={handleSaveBookForm}
         />
       )}
 
