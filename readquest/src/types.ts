@@ -99,6 +99,8 @@ export interface ClassmateEntry {
   booksCompleted: number;
   xp: number;
   favoriteGenre: Genre;
+  streakDays?: number;
+  achievements?: { emoji: string; name: string }[];
 }
 
 export interface BookReview {
