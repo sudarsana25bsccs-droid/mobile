@@ -560,6 +560,13 @@ export function App() {
     showToast(`Added "${book.title}" to the School Library Catalog!`);
   }
 
+  function handleUpdateCatalogBook(updated: LibraryCatalogBook) {
+    setCatalog((prev) =>
+      prev.map((c) => (c.id === updated.id ? updated : c))
+    );
+    showToast(`Updated "${updated.title}" in catalog!`);
+  }
+
   function handleDeleteCatalogBook(catalogId: string) {
     const target = catalog.find((c) => c.id === catalogId);
     setCatalog((prev) => prev.filter((c) => c.id !== catalogId));
@@ -1002,6 +1009,7 @@ export function App() {
             studentProfile={profile}
             onToggleAvailability={handleToggleCatalogAvailability}
             onAddCatalogBook={handleAddCatalogBook}
+            onUpdateCatalogBook={handleUpdateCatalogBook}
             onDeleteCatalogBook={handleDeleteCatalogBook}
             onDeleteReview={handleDeleteReview}
           />

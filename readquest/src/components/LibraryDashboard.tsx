@@ -4,6 +4,7 @@ import {
   BookPlus,
   Building2,
   CheckCircle2,
+  Edit3,
   Library,
   MessageSquare,
   QrCode,
@@ -24,6 +25,7 @@ import type {
   StudentProfile,
 } from '../types';
 import { BookCover } from './BookCover';
+import { CatalogBookModal } from './CatalogBookModal';
 import { StarRating } from './StarRating';
 
 interface LibraryDashboardProps {
@@ -35,6 +37,7 @@ interface LibraryDashboardProps {
   studentProfile: StudentProfile;
   onToggleAvailability: (catalogId: string) => void;
   onAddCatalogBook: (book: Omit<LibraryCatalogBook, 'id'>) => void;
+  onUpdateCatalogBook: (book: LibraryCatalogBook) => void;
   onDeleteCatalogBook: (catalogId: string) => void;
   onDeleteReview: (reviewId: string) => void;
 }
@@ -61,12 +64,17 @@ export function LibraryDashboard({
   studentProfile,
   onToggleAvailability,
   onAddCatalogBook,
+  onUpdateCatalogBook,
   onDeleteCatalogBook,
   onDeleteReview,
 }: LibraryDashboardProps) {
   const [tab, setTab] = useState<LibrarianTab>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState<'All' | Genre>('All');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingCatalogBook, setEditingCatalogBook] = useState<
+    LibraryCatalogBook | undefined
+  >(undefined);
   const [borrowerMap, setBorrowerMap] = useState<Record<string, string>>({
     'cat-4': 'Zoe Brooks',
     'cat-9': 'Leo Carter',
@@ -327,18 +335,31 @@ export function LibraryDashboard({
                 className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-amber-100 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
-            <select
-              value={genreFilter}
-              onChange={(e) => setGenreFilter(e.target.value as 'All' | Genre)}
-              className="px-3.5 py-2.5 rounded-2xl bg-white border border-amber-100 text-sm font-bold text-slate-700"
-            >
-              <option value="All">All Genres ({catalog.length})</option>
-              {GENRES.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-2">
+              <select
+                value={genreFilter}
+                onChange={(e) => setGenreFilter(e.target.value as 'All' | Genre)}
+                className="px-3.5 py-2.5 rounded-2xl bg-white border border-amber-100 text-sm font-bold text-slate-700"
+              >
+                <option value="All">All Genres ({catalog.length})</option>
+                {GENRES.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCatalogBook(undefined);
+                  setModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer shrink-0"
+              >
+                <BookPlus className="w-4 h-4" />
+                Full Book Form
+              </button>
+            </div>
           </div>
 
           {/* Catalog Cards */}
@@ -364,14 +385,27 @@ export function LibraryDashboard({
                         >
                           {item.genre}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteCatalogBook(item.id)}
-                          title="Remove book from catalog"
-                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCatalogBook(item);
+                              setModalOpen(true);
+                            }}
+                            title="Edit book information"
+                            className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCatalogBook(item.id)}
+                            title="Delete book from catalog"
+                            className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                       <h3 className="font-display font-bold text-slate-800 mt-1 truncate">
                         {item.title}
@@ -616,6 +650,52 @@ export function LibraryDashboard({
             )}
           </div>
         </div>
+      )}
+
+      {modalOpen && (
+        <CatalogBookModal
+          existingBook={editingCatalogBook}
+          nextQrCode={`RQ-LIB-${String(catalog.length + 1).padStart(3, '0')}`}
+          onClose={() => {
+            setModalOpen(false);
+            setEditingCatalogBook(undefined);
+          }}
+          onSave={(payload) => {
+            if (payload.id) {
+              const updated: LibraryCatalogBook = {
+                id: payload.id,
+                title: payload.title,
+                author: payload.author,
+                genre: payload.genre,
+                totalPages: payload.totalPages,
+                gradeLevel: payload.gradeLevel,
+                description: payload.description,
+                coverGradient: payload.coverGradient,
+                coverEmoji: payload.coverEmoji,
+                available: payload.available,
+                isbn: payload.isbn,
+                qrCode: payload.qrCode,
+              };
+              onUpdateCatalogBook(updated);
+            } else {
+              onAddCatalogBook({
+                title: payload.title,
+                author: payload.author,
+                genre: payload.genre,
+                totalPages: payload.totalPages,
+                gradeLevel: payload.gradeLevel,
+                description: payload.description,
+                coverGradient: payload.coverGradient,
+                coverEmoji: payload.coverEmoji,
+                available: payload.available,
+                isbn: payload.isbn,
+                qrCode: payload.qrCode,
+              });
+            }
+            setModalOpen(false);
+            setEditingCatalogBook(undefined);
+          }}
+        />
       )}
     </div>
   );
