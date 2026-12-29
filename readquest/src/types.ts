@@ -36,6 +36,8 @@ export interface ReadingLogEntry {
   xpEarned: number;
 }
 
+export type BookCondition = 'New' | 'Good' | 'Fair' | 'Needs Repair';
+
 export interface LibraryCatalogBook {
   id: string;
   title: string;
@@ -49,6 +51,10 @@ export interface LibraryCatalogBook {
   available: boolean;
   isbn?: string;
   qrCode?: string;
+  totalCopies?: number;
+  checkedOutCopies?: number;
+  shelfLocation?: string;
+  condition?: BookCondition;
 }
 
 export interface StudentProfile {

@@ -7,6 +7,7 @@ import {
   Edit3,
   Library,
   MessageSquare,
+  Package,
   QrCode,
   RefreshCw,
   Search,
@@ -26,6 +27,7 @@ import type {
 } from '../types';
 import { BookCover } from './BookCover';
 import { CatalogBookModal } from './CatalogBookModal';
+import { InventoryManagementView } from './InventoryManagementView';
 import { StarRating } from './StarRating';
 
 interface LibraryDashboardProps {
@@ -53,7 +55,7 @@ const GENRES: Genre[] = [
   'Realistic Fiction',
 ];
 
-type LibrarianTab = 'catalog' | 'circulation' | 'activity';
+type LibrarianTab = 'catalog' | 'inventory' | 'circulation' | 'activity';
 
 export function LibraryDashboard({
   account,
@@ -211,15 +213,16 @@ export function LibraryDashboard({
       <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-amber-100 w-fit shadow-xs">
         {(
           [
-            { id: 'catalog', label: 'Catalog & Inventory', icon: Library },
+            { id: 'catalog', label: 'Catalog', icon: Library },
+            { id: 'inventory', label: 'Inventory System', icon: Package },
             {
               id: 'circulation',
-              label: `Checkouts & Returns (${checkedOutCount})`,
+              label: `Checkouts (${checkedOutCount})`,
               icon: RefreshCw,
             },
             {
               id: 'activity',
-              label: `Student Activity & Reviews (${reviews.length})`,
+              label: `Activity & Reviews (${reviews.length})`,
               icon: Users,
             },
           ] as const
@@ -446,6 +449,22 @@ export function LibraryDashboard({
             })}
           </section>
         </div>
+      )}
+
+      {tab === 'inventory' && (
+        <InventoryManagementView
+          catalog={catalog}
+          onUpdateBook={onUpdateCatalogBook}
+          onEditBook={(book) => {
+            setEditingCatalogBook(book);
+            setModalOpen(true);
+          }}
+          onDeleteBook={onDeleteCatalogBook}
+          onAddNewBook={() => {
+            setEditingCatalogBook(undefined);
+            setModalOpen(true);
+          }}
+        />
       )}
 
       {tab === 'circulation' && (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookPlus, Edit3, X } from 'lucide-react';
 import { COVER_GRADIENTS } from '../data/mockData';
-import type { Genre, LibraryCatalogBook } from '../types';
+import type { BookCondition, Genre, LibraryCatalogBook } from '../types';
 
 interface CatalogBookModalProps {
   existingBook?: LibraryCatalogBook;
@@ -43,6 +43,18 @@ export function CatalogBookModal({
   const [isbn, setIsbn] = useState(existingBook?.isbn ?? '');
   const [qrCode, setQrCode] = useState(existingBook?.qrCode ?? nextQrCode);
   const [available, setAvailable] = useState(existingBook?.available ?? true);
+  const [totalCopies, setTotalCopies] = useState(
+    existingBook?.totalCopies ?? 2
+  );
+  const [checkedOutCopies, setCheckedOutCopies] = useState(
+    existingBook?.checkedOutCopies ?? (existingBook?.available === false ? 1 : 0)
+  );
+  const [shelfLocation, setShelfLocation] = useState(
+    existingBook?.shelfLocation ?? 'Aisle A • Shelf 1'
+  );
+  const [condition, setCondition] = useState<BookCondition>(
+    existingBook?.condition ?? 'Good'
+  );
   const [description, setDescription] = useState(
     existingBook?.description ?? ''
   );
@@ -57,6 +69,9 @@ export function CatalogBookModal({
     e.preventDefault();
     if (!title.trim()) return;
 
+    const safeTotal = Math.max(1, totalCopies);
+    const safeCheckedOut = Math.min(safeTotal, Math.max(0, checkedOutCopies));
+
     onSave({
       id: existingBook?.id,
       title: title.trim(),
@@ -66,7 +81,11 @@ export function CatalogBookModal({
       gradeLevel: gradeLevel.trim() || 'Grades 4–7',
       isbn: isbn.trim() || undefined,
       qrCode: qrCode.trim() || nextQrCode,
-      available,
+      available: available && safeTotal - safeCheckedOut > 0,
+      totalCopies: safeTotal,
+      checkedOutCopies: safeCheckedOut,
+      shelfLocation: shelfLocation.trim() || 'Aisle A • Shelf 1',
+      condition,
       description:
         description.trim() ||
         'Added to the school library collection for ReadQuest readers.',
@@ -212,6 +231,62 @@ export function CatalogBookModal({
               >
                 <option value="available">Available</option>
                 <option value="checked_out">Checked Out</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-2xl bg-amber-50/70 border border-amber-100">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Total Copies
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={totalCopies}
+                onChange={(e) => setTotalCopies(Number(e.target.value))}
+                className="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Checked Out
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={totalCopies}
+                value={checkedOutCopies}
+                onChange={(e) => setCheckedOutCopies(Number(e.target.value))}
+                className="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Shelf Location
+              </label>
+              <input
+                type="text"
+                value={shelfLocation}
+                onChange={(e) => setShelfLocation(e.target.value)}
+                placeholder="Aisle A • 1"
+                className="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                Condition
+              </label>
+              <select
+                value={condition}
+                onChange={(e) => setCondition(e.target.value as BookCondition)}
+                className="w-full px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold"
+              >
+                <option value="New">New</option>
+                <option value="Good">Good</option>
+                <option value="Fair">Fair</option>
+                <option value="Needs Repair">Needs Repair</option>
               </select>
             </div>
           </div>

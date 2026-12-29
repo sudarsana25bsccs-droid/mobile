@@ -246,6 +246,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9780316381994',
     qrCode: 'RQ-LIB-001',
+    totalCopies: 4,
+    checkedOutCopies: 1,
+    shelfLocation: 'Aisle A • Sci-Fi 2',
+    condition: 'Good',
   },
   {
     id: 'cat-2',
@@ -261,6 +265,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9780545349185',
     qrCode: 'RQ-LIB-002',
+    totalCopies: 5,
+    checkedOutCopies: 2,
+    shelfLocation: 'Aisle B • Fantasy 1',
+    condition: 'New',
   },
   {
     id: 'cat-3',
@@ -276,6 +284,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9780142401200',
     qrCode: 'RQ-LIB-003',
+    totalCopies: 3,
+    checkedOutCopies: 0,
+    shelfLocation: 'Aisle C • Mystery 4',
+    condition: 'Good',
   },
   {
     id: 'cat-4',
@@ -291,6 +303,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: false,
     isbn: '9780062472472',
     qrCode: 'RQ-LIB-004',
+    totalCopies: 2,
+    checkedOutCopies: 2,
+    shelfLocation: 'Aisle D • Graphic 1',
+    condition: 'Good',
   },
   {
     id: 'cat-5',
@@ -306,6 +322,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9780147510426',
     qrCode: 'RQ-LIB-005',
+    totalCopies: 2,
+    checkedOutCopies: 0,
+    shelfLocation: 'Aisle E • Bio 2',
+    condition: 'Fair',
   },
   {
     id: 'cat-6',
@@ -321,6 +341,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9781426309489',
     qrCode: 'RQ-LIB-006',
+    totalCopies: 3,
+    checkedOutCopies: 1,
+    shelfLocation: 'Aisle F • Science 1',
+    condition: 'New',
   },
   {
     id: 'cat-7',
@@ -336,6 +360,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9780375869020',
     qrCode: 'RQ-LIB-007',
+    totalCopies: 4,
+    checkedOutCopies: 1,
+    shelfLocation: 'Aisle A • Fiction 3',
+    condition: 'Good',
   },
   {
     id: 'cat-8',
@@ -351,6 +379,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: true,
     isbn: '9781616205676',
     qrCode: 'RQ-LIB-008',
+    totalCopies: 2,
+    checkedOutCopies: 0,
+    shelfLocation: 'Aisle B • Fantasy 3',
+    condition: 'Needs Repair',
   },
   {
     id: 'cat-9',
@@ -366,6 +398,10 @@ export const LIBRARY_CATALOG: LibraryCatalogBook[] = [
     available: false,
     isbn: '9780547328614',
     qrCode: 'RQ-LIB-009',
+    totalCopies: 1,
+    checkedOutCopies: 1,
+    shelfLocation: 'Aisle C • Adventure 2',
+    condition: 'Fair',
   },
 ];
 
