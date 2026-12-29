@@ -98,3 +98,13 @@ export interface ClassmateEntry {
   xp: number;
   favoriteGenre: Genre;
 }
+
+export interface BookReview {
+  id: string;
+  bookTitle: string;
+  authorName: string;
+  authorAvatar: string;
+  date: string;
+  rating: number;
+  comment: string;
+}

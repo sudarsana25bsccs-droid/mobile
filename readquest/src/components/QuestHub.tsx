@@ -5,6 +5,7 @@ import {
   Clock,
   Flame,
   Lock,
+  MessageSquare,
   PlusCircle,
   Sparkles,
   TrendingUp,
@@ -13,10 +14,12 @@ import { GENRE_STYLES } from '../data/mockData';
 import type {
   BadgeInfo,
   Book,
+  BookReview,
   Genre,
   ReadingLogEntry,
   StudentProfile,
 } from '../types';
+import type { ReviewTargetBook } from './BookReviewsModal';
 import { BookCover } from './BookCover';
 import { StarRating } from './StarRating';
 
@@ -24,6 +27,7 @@ interface QuestHubProps {
   profile: StudentProfile;
   books: Book[];
   logs: ReadingLogEntry[];
+  reviews: BookReview[];
   stats: {
     completedCount: number;
     readingCount: number;
@@ -46,6 +50,7 @@ interface QuestHubProps {
   onMarkFinished: (bookId: string) => void;
   onLogForBook: (bookId: string) => void;
   onRateBook: (bookId: string, rating: number) => void;
+  onOpenReviews: (book: ReviewTargetBook) => void;
   onOpenCatalog: () => void;
   onOpenBadges: () => void;
   onOpenReadingLog: () => void;
@@ -105,11 +110,13 @@ export function QuestHub({
   profile,
   books,
   logs,
+  reviews,
   stats,
   onQuickAddPages,
   onMarkFinished,
   onLogForBook,
   onRateBook,
+  onOpenReviews,
   onOpenCatalog,
   onOpenBadges,
   onOpenReadingLog,
@@ -478,13 +485,35 @@ export function QuestHub({
                     <p className="text-[11px] text-slate-500 truncate">
                       {book.author} • {book.totalPages}p
                     </p>
-                    <div className="mt-1.5">
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
                       <StarRating
                         rating={book.rating ?? 0}
                         onChange={(star) => onRateBook(book.id, star)}
                         size="sm"
-                        showLabel
                       />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenReviews({
+                            title: book.title,
+                            author: book.author,
+                            coverGradient: book.coverGradient,
+                            coverEmoji: book.coverEmoji,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer"
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                        <span>
+                          {
+                            reviews.filter(
+                              (r) =>
+                                r.bookTitle.toLowerCase() ===
+                                book.title.toLowerCase()
+                            ).length
+                          }
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>

@@ -15,6 +15,10 @@ import {
 } from './components/auth/TeacherAuthPages';
 import { BadgesAndClass } from './components/BadgesAndClass';
 import { BookFormModal } from './components/BookFormModal';
+import {
+  BookReviewsModal,
+  type ReviewTargetBook,
+} from './components/BookReviewsModal';
 import { BookSearchPage } from './components/BookSearchPage';
 import { Header, type ActiveTab } from './components/Header';
 import { LibraryCatalog } from './components/LibraryCatalog';
@@ -30,11 +34,13 @@ import {
   INITIAL_BOOKS,
   INITIAL_LOGS,
   INITIAL_PROFILE,
+  INITIAL_REVIEWS,
   LIBRARY_CATALOG,
 } from './data/mockData';
 import type {
   AuthAccount,
   Book,
+  BookReview,
   BookStatus,
   Genre,
   LibraryCatalogBook,
@@ -51,6 +57,7 @@ interface SavedState {
   books: Book[];
   logs: ReadingLogEntry[];
   catalog: LibraryCatalogBook[];
+  reviews: BookReview[];
   accounts: AuthAccount[];
   currentUserId: string | null;
 }
@@ -72,6 +79,9 @@ function loadSavedState(): SavedState {
           catalog: Array.isArray(parsed.catalog)
             ? parsed.catalog
             : LIBRARY_CATALOG,
+          reviews: Array.isArray(parsed.reviews)
+            ? parsed.reviews
+            : INITIAL_REVIEWS,
           accounts: Array.isArray(parsed.accounts)
             ? parsed.accounts
             : DEMO_ACCOUNTS,
@@ -87,6 +97,7 @@ function loadSavedState(): SavedState {
     books: INITIAL_BOOKS,
     logs: INITIAL_LOGS,
     catalog: LIBRARY_CATALOG,
+    reviews: INITIAL_REVIEWS,
     accounts: DEMO_ACCOUNTS,
     currentUserId: null,
   };
@@ -116,6 +127,7 @@ export function App() {
   const [books, setBooks] = useState<Book[]>(initial.books);
   const [logs, setLogs] = useState<ReadingLogEntry[]>(initial.logs);
   const [catalog, setCatalog] = useState<LibraryCatalogBook[]>(initial.catalog);
+  const [reviews, setReviews] = useState<BookReview[]>(initial.reviews);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('hub');
   const [logModalOpen, setLogModalOpen] = useState(false);
@@ -126,6 +138,9 @@ export function App() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [bookFormOpen, setBookFormOpen] = useState(false);
   const [editingBook, setEditingBook] = useState<Book | undefined>(undefined);
+  const [reviewTarget, setReviewTarget] = useState<ReviewTargetBook | null>(
+    null
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   const currentUser = useMemo(
@@ -142,6 +157,7 @@ export function App() {
           books,
           logs,
           catalog,
+          reviews,
           accounts,
           currentUserId,
         })
@@ -149,7 +165,7 @@ export function App() {
     } catch {
       // Ignore storage quota errors
     }
-  }, [profile, books, logs, catalog, accounts, currentUserId]);
+  }, [profile, books, logs, catalog, reviews, accounts, currentUserId]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -650,11 +666,36 @@ export function App() {
     setEditingBook(undefined);
   }
 
+  function handleAddReview(payload: {
+    bookTitle: string;
+    rating: number;
+    comment: string;
+  }) {
+    const today = new Date().toISOString().slice(0, 10);
+    const created: BookReview = {
+      id: `rev-${Date.now()}`,
+      bookTitle: payload.bookTitle,
+      authorName: profile.name,
+      authorAvatar: profile.avatarEmoji,
+      date: today,
+      rating: payload.rating,
+      comment: payload.comment,
+    };
+    setReviews((prev) => [created, ...prev]);
+    showToast(`Review posted for "${payload.bookTitle}"! +25 XP`);
+  }
+
+  function handleDeleteReview(reviewId: string) {
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    showToast('Review removed.');
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
     setLogs(INITIAL_LOGS);
     setCatalog(LIBRARY_CATALOG);
+    setReviews(INITIAL_REVIEWS);
     setProfileModalOpen(false);
     showToast('Demo library data restored!');
   }
@@ -744,11 +785,13 @@ export function App() {
                 profile={profile}
                 books={books}
                 logs={logs}
+                reviews={reviews}
                 stats={stats}
                 onQuickAddPages={handleQuickAddPages}
                 onMarkFinished={handleMarkFinished}
                 onLogForBook={(id) => handleOpenLogForBook(id)}
                 onRateBook={handleRateBook}
+                onOpenReviews={(book) => setReviewTarget(book)}
                 onOpenCatalog={() => setActiveTab('catalog')}
                 onOpenBadges={() => setActiveTab('badges')}
                 onOpenReadingLog={() => setActiveTab('log')}
@@ -759,6 +802,7 @@ export function App() {
               <ReadingLogView
                 books={books}
                 logs={logs}
+                reviews={reviews}
                 onRateBook={handleRateBook}
                 onStartWishlistBook={handleStartWishlistBook}
                 onDeleteLog={handleDeleteLog}
@@ -771,6 +815,7 @@ export function App() {
                   setEditingBook(book);
                   setBookFormOpen(true);
                 }}
+                onOpenReviews={(book) => setReviewTarget(book)}
               />
             )}
 
@@ -778,7 +823,9 @@ export function App() {
               <BookSearchPage
                 catalog={catalog}
                 userBooks={books}
+                reviews={reviews}
                 onAddFromCatalog={handleAddFromCatalog}
+                onOpenReviews={(book) => setReviewTarget(book)}
               />
             )}
 
@@ -867,6 +914,17 @@ export function App() {
             setEditingBook(undefined);
           }}
           onSave={handleSaveBookForm}
+        />
+      )}
+
+      {reviewTarget && (
+        <BookReviewsModal
+          book={reviewTarget}
+          reviews={reviews}
+          currentUserName={profile.name}
+          onClose={() => setReviewTarget(null)}
+          onAddReview={handleAddReview}
+          onDeleteReview={handleDeleteReview}
         />
       )}
 

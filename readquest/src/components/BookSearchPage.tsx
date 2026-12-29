@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Check,
   CheckCircle2,
+  MessageSquare,
   Play,
   RotateCcw,
   Search,
@@ -10,17 +11,20 @@ import {
   XCircle,
 } from 'lucide-react';
 import { GENRE_STYLES } from '../data/mockData';
-import type { Book, Genre, LibraryCatalogBook } from '../types';
+import type { Book, BookReview, Genre, LibraryCatalogBook } from '../types';
 import { BookCover } from './BookCover';
+import type { ReviewTargetBook } from './BookReviewsModal';
 
 interface BookSearchPageProps {
   catalog: LibraryCatalogBook[];
   userBooks: Book[];
+  reviews: BookReview[];
   canBorrow?: boolean;
   onAddFromCatalog: (
     item: LibraryCatalogBook,
     targetStatus: 'reading' | 'wishlist'
   ) => void;
+  onOpenReviews: (book: ReviewTargetBook) => void;
 }
 
 const CATEGORIES: ('All' | Genre)[] = [
@@ -40,8 +44,10 @@ type AvailabilityFilter = 'all' | 'available' | 'checked_out';
 export function BookSearchPage({
   catalog,
   userBooks,
+  reviews,
   canBorrow = true,
   onAddFromCatalog,
+  onOpenReviews,
 }: BookSearchPageProps) {
   const [titleQuery, setTitleQuery] = useState('');
   const [authorQuery, setAuthorQuery] = useState('');
@@ -274,6 +280,31 @@ export function BookSearchPage({
                 <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
                   {item.description}
                 </p>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenReviews({
+                      title: item.title,
+                      author: item.author,
+                      coverGradient: item.coverGradient,
+                      coverEmoji: item.coverEmoji,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-700 w-fit cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>
+                    Reviews &amp; Comments (
+                    {
+                      reviews.filter(
+                        (r) =>
+                          r.bookTitle.toLowerCase() === item.title.toLowerCase()
+                      ).length
+                    }
+                    )
+                  </span>
+                </button>
 
                 {canBorrow &&
                   (existing ? (

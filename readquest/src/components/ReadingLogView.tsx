@@ -5,34 +5,40 @@ import {
   Calendar,
   Clock,
   Edit3,
+  MessageSquare,
   Search,
   Trash2,
 } from 'lucide-react';
 import { GENRE_STYLES } from '../data/mockData';
-import type { Book, BookStatus, ReadingLogEntry } from '../types';
+import type { Book, BookReview, BookStatus, ReadingLogEntry } from '../types';
 import { BookCover } from './BookCover';
+import type { ReviewTargetBook } from './BookReviewsModal';
 import { StarRating } from './StarRating';
 
 interface ReadingLogViewProps {
   books: Book[];
   logs: ReadingLogEntry[];
+  reviews: BookReview[];
   onRateBook: (bookId: string, rating: number) => void;
   onStartWishlistBook: (bookId: string) => void;
   onDeleteLog: (logId: string) => void;
   onLogForBook: (bookId: string) => void;
   onOpenAddBook: () => void;
   onEditBook: (book: Book) => void;
+  onOpenReviews: (book: ReviewTargetBook) => void;
 }
 
 export function ReadingLogView({
   books,
   logs,
+  reviews,
   onRateBook,
   onStartWishlistBook,
   onDeleteLog,
   onLogForBook,
   onOpenAddBook,
   onEditBook,
+  onOpenReviews,
 }: ReadingLogViewProps) {
   const [viewMode, setViewMode] = useState<'books' | 'journal'>('books');
   const [statusFilter, setStatusFilter] = useState<'all' | BookStatus>('all');
@@ -245,6 +251,30 @@ export function ReadingLogView({
                         + Log Session
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenReviews({
+                          title: book.title,
+                          author: book.author,
+                          coverGradient: book.coverGradient,
+                          coverEmoji: book.coverEmoji,
+                        })
+                      }
+                      title="Write or read book reviews"
+                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>
+                        {
+                          reviews.filter(
+                            (r) =>
+                              r.bookTitle.toLowerCase() ===
+                              book.title.toLowerCase()
+                          ).length
+                        }
+                      </span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => onEditBook(book)}

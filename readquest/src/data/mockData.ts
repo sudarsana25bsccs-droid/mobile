@@ -1,5 +1,6 @@
 import type {
   Book,
+  BookReview,
   ClassmateEntry,
   Genre,
   LibraryCatalogBook,
@@ -400,5 +401,38 @@ export const CLASSMATES: ClassmateEntry[] = [
     booksCompleted: 2,
     xp: 510,
     favoriteGenre: 'Graphic Novel',
+  },
+];
+
+export const INITIAL_REVIEWS: BookReview[] = [
+  {
+    id: 'rev-1',
+    bookTitle: 'The Wild Robot',
+    authorName: 'Noah Kim',
+    authorAvatar: '🚀',
+    date: daysAgo(3),
+    rating: 5,
+    comment:
+      'Roz is the best robot ever! I loved when she adopted Brightbill and learned to speak animal.',
+  },
+  {
+    id: 'rev-2',
+    bookTitle: 'The Lightning Thief',
+    authorName: 'Leo Carter',
+    authorAvatar: '🦁',
+    date: daysAgo(9),
+    rating: 5,
+    comment:
+      'Non-stop action from chapter one. Camp Half-Blood sounds awesome!',
+  },
+  {
+    id: 'rev-3',
+    bookTitle: 'Wonder',
+    authorName: 'Sofia Patel',
+    authorAvatar: '🦉',
+    date: daysAgo(5),
+    rating: 5,
+    comment:
+      'Such a kind and heartwarming story. Everyone in Grade 5 should read it.',
   },
 ];
