@@ -6,12 +6,12 @@ import {
   Clock,
   Edit3,
   Search,
-  Star,
   Trash2,
 } from 'lucide-react';
 import { GENRE_STYLES } from '../data/mockData';
 import type { Book, BookStatus, ReadingLogEntry } from '../types';
 import { BookCover } from './BookCover';
+import { StarRating } from './StarRating';
 
 interface ReadingLogViewProps {
   books: Book[];
@@ -199,24 +199,13 @@ export function ReadingLogView({
 
                     {/* Star Rating for completed books */}
                     {book.status === 'completed' && (
-                      <div className="flex items-center gap-0.5 mt-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => onRateBook(book.id, star)}
-                            title={`Rate ${star} stars`}
-                            className="cursor-pointer hover:scale-110 transition-transform"
-                          >
-                            <Star
-                              className={`w-4 h-4 ${
-                                (book.rating ?? 0) >= star
-                                  ? 'fill-amber-400 text-amber-400'
-                                  : 'text-slate-300'
-                              }`}
-                            />
-                          </button>
-                        ))}
+                      <div className="mt-2">
+                        <StarRating
+                          rating={book.rating ?? 0}
+                          onChange={(star) => onRateBook(book.id, star)}
+                          size="sm"
+                          showLabel
+                        />
                       </div>
                     )}
                   </div>

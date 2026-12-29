@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookPlus, Calendar, Edit3, X } from 'lucide-react';
 import { COVER_GRADIENTS } from '../data/mockData';
 import type { Book, BookStatus, Genre } from '../types';
+import { StarRating } from './StarRating';
 
 interface BookFormModalProps {
   existingBook?: Book;
@@ -14,6 +15,7 @@ interface BookFormModalProps {
     totalPages: number;
     pagesRead: number;
     status: BookStatus;
+    rating?: number;
     startedAt?: string;
     completedAt?: string;
     coverGradient: string;
@@ -51,6 +53,7 @@ export function BookFormModal({
   const [status, setStatus] = useState<BookStatus>(
     existingBook?.status ?? 'reading'
   );
+  const [rating, setRating] = useState<number>(existingBook?.rating ?? 5);
   const [startedAt, setStartedAt] = useState(
     existingBook?.startedAt ?? today
   );
@@ -81,6 +84,7 @@ export function BookFormModal({
       totalPages: Math.max(10, totalPages),
       pagesRead: finalPages,
       status,
+      rating: status === 'completed' ? rating : undefined,
       startedAt: startedAt || undefined,
       completedAt:
         status === 'completed' ? completedAt || today : completedAt || undefined,
@@ -244,6 +248,21 @@ export function BookFormModal({
               />
             </div>
           </div>
+
+          {/* Completed Book 1-5 Star Rating */}
+          {status === 'completed' && (
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border border-amber-200">
+              <span className="text-xs font-bold text-amber-900">
+                Your Star Rating
+              </span>
+              <StarRating
+                rating={rating}
+                onChange={setRating}
+                size="md"
+                showLabel
+              />
+            </div>
+          )}
 
           {/* Cover Emoji & Gradient */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

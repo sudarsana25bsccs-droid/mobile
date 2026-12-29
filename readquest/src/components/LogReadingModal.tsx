@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookPlus, Sparkles, X } from 'lucide-react';
 import { COVER_GRADIENTS } from '../data/mockData';
 import type { Book, Genre } from '../types';
+import { StarRating } from './StarRating';
 
 interface LogReadingModalProps {
   books: Book[];
@@ -22,6 +23,7 @@ interface LogReadingModalProps {
     date: string;
     note: string;
     markCompleted: boolean;
+    rating?: number;
   }) => void;
 }
 
@@ -66,6 +68,7 @@ export function LogReadingModal({
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState('');
   const [markCompleted, setMarkCompleted] = useState(false);
+  const [rating, setRating] = useState(5);
 
   const previewXp =
     Math.max(0, pagesRead) * 1 +
@@ -94,6 +97,7 @@ export function LogReadingModal({
       date,
       note: note.trim(),
       markCompleted,
+      rating: markCompleted ? rating : undefined,
     });
   }
 
@@ -321,18 +325,33 @@ export function LogReadingModal({
             />
           </div>
 
-          {/* Mark Completed Checkbox */}
-          <label className="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={markCompleted}
-              onChange={(e) => setMarkCompleted(e.target.checked)}
-              className="w-4 h-4 accent-emerald-600 rounded"
-            />
-            <span className="text-xs font-bold text-emerald-800">
-              I finished this book! (+100 bonus XP)
-            </span>
-          </label>
+          {/* Mark Completed Checkbox + 1-5 Star Rating */}
+          <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={markCompleted}
+                onChange={(e) => setMarkCompleted(e.target.checked)}
+                className="w-4 h-4 accent-emerald-600 rounded"
+              />
+              <span className="text-xs font-bold text-emerald-800">
+                I finished this book! (+100 bonus XP)
+              </span>
+            </label>
+            {markCompleted && (
+              <div className="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+                <span className="text-xs font-bold text-emerald-800">
+                  Rate this book:
+                </span>
+                <StarRating
+                  rating={rating}
+                  onChange={setRating}
+                  size="md"
+                  showLabel
+                />
+              </div>
+            )}
+          </div>
 
           {/* Footer */}
           <div className="flex items-center justify-between pt-2">

@@ -7,7 +7,6 @@ import {
   Lock,
   PlusCircle,
   Sparkles,
-  Star,
   TrendingUp,
 } from 'lucide-react';
 import { GENRE_STYLES } from '../data/mockData';
@@ -19,6 +18,7 @@ import type {
   StudentProfile,
 } from '../types';
 import { BookCover } from './BookCover';
+import { StarRating } from './StarRating';
 
 interface QuestHubProps {
   profile: StudentProfile;
@@ -478,24 +478,13 @@ export function QuestHub({
                     <p className="text-[11px] text-slate-500 truncate">
                       {book.author} • {book.totalPages}p
                     </p>
-                    <div className="flex items-center gap-0.5 mt-1.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => onRateBook(book.id, star)}
-                          title={`Rate ${star} stars`}
-                          className="cursor-pointer hover:scale-110 transition-transform"
-                        >
-                          <Star
-                            className={`w-3.5 h-3.5 ${
-                              (book.rating ?? 0) >= star
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-300'
-                            }`}
-                          />
-                        </button>
-                      ))}
+                    <div className="mt-1.5">
+                      <StarRating
+                        rating={book.rating ?? 0}
+                        onChange={(star) => onRateBook(book.id, star)}
+                        size="sm"
+                        showLabel
+                      />
                     </div>
                   </div>
                 </div>

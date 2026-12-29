@@ -328,6 +328,7 @@ export function App() {
     date: string;
     note: string;
     markCompleted: boolean;
+    rating?: number;
   }) {
     let targetBookId = payload.bookId;
 
@@ -348,7 +349,7 @@ export function App() {
         totalPages: payload.newBook.totalPages,
         pagesRead: pagesDone,
         status: isDone ? 'completed' : 'reading',
-        rating: isDone ? 5 : undefined,
+        rating: isDone ? (payload.rating ?? 5) : undefined,
         coverGradient: payload.newBook.coverGradient,
         coverEmoji: payload.newBook.coverEmoji,
         startedAt: payload.date,
@@ -368,7 +369,7 @@ export function App() {
             pagesRead: nextPages,
             status: isDone ? 'completed' : 'reading',
             completedAt: isDone ? payload.date : b.completedAt,
-            rating: isDone ? (b.rating ?? 5) : b.rating,
+            rating: isDone ? (payload.rating ?? b.rating ?? 5) : b.rating,
           };
         })
       );
@@ -401,9 +402,13 @@ export function App() {
   }
 
   function handleRateBook(bookId: string, rating: number) {
+    const target = books.find((b) => b.id === bookId);
     setBooks((prev) =>
       prev.map((b) => (b.id === bookId ? { ...b, rating } : b))
     );
+    if (target) {
+      showToast(`Rated "${target.title}" ${rating}/5 stars!`);
+    }
   }
 
   function handleStartWishlistBook(bookId: string) {
@@ -591,6 +596,7 @@ export function App() {
     totalPages: number;
     pagesRead: number;
     status: BookStatus;
+    rating?: number;
     startedAt?: string;
     completedAt?: string;
     coverGradient: string;
@@ -608,6 +614,10 @@ export function App() {
                 totalPages: payload.totalPages,
                 pagesRead: payload.pagesRead,
                 status: payload.status,
+                rating:
+                  payload.status === 'completed'
+                    ? (payload.rating ?? b.rating ?? 5)
+                    : undefined,
                 startedAt: payload.startedAt,
                 completedAt: payload.completedAt,
                 coverGradient: payload.coverGradient,
@@ -626,7 +636,8 @@ export function App() {
         totalPages: payload.totalPages,
         pagesRead: payload.pagesRead,
         status: payload.status,
-        rating: payload.status === 'completed' ? 5 : undefined,
+        rating:
+          payload.status === 'completed' ? (payload.rating ?? 5) : undefined,
         startedAt: payload.startedAt,
         completedAt: payload.completedAt,
         coverGradient: payload.coverGradient,
