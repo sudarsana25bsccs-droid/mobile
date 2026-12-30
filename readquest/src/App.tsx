@@ -44,6 +44,7 @@ import type {
   Book,
   BookReview,
   BookStatus,
+  ClassroomGoal,
   Genre,
   LibraryCatalogBook,
   ReadingLogEntry,
@@ -54,12 +55,21 @@ import { computeQuestStats } from './utils/questStats';
 
 const STORAGE_KEY = 'readquest_state_v2';
 
+const DEFAULT_CLASSROOM_GOAL: ClassroomGoal = {
+  monthlyBookGoal: 6,
+  weeklyMinuteGoal: 150,
+  weeklyDaysGoal: 5,
+  classTotalBooksTarget: 30,
+  challengeTitle: 'Winter Reading Quest Challenge',
+};
+
 interface SavedState {
   profile: StudentProfile;
   books: Book[];
   logs: ReadingLogEntry[];
   catalog: LibraryCatalogBook[];
   reviews: BookReview[];
+  classroomGoal: ClassroomGoal;
   accounts: AuthAccount[];
   currentUserId: string | null;
 }
@@ -84,6 +94,7 @@ function loadSavedState(): SavedState {
           reviews: Array.isArray(parsed.reviews)
             ? parsed.reviews
             : INITIAL_REVIEWS,
+          classroomGoal: parsed.classroomGoal ?? DEFAULT_CLASSROOM_GOAL,
           accounts: Array.isArray(parsed.accounts)
             ? parsed.accounts
             : DEMO_ACCOUNTS,
@@ -100,6 +111,7 @@ function loadSavedState(): SavedState {
     logs: INITIAL_LOGS,
     catalog: LIBRARY_CATALOG,
     reviews: INITIAL_REVIEWS,
+    classroomGoal: DEFAULT_CLASSROOM_GOAL,
     accounts: DEMO_ACCOUNTS,
     currentUserId: null,
   };
@@ -130,6 +142,9 @@ export function App() {
   const [logs, setLogs] = useState<ReadingLogEntry[]>(initial.logs);
   const [catalog, setCatalog] = useState<LibraryCatalogBook[]>(initial.catalog);
   const [reviews, setReviews] = useState<BookReview[]>(initial.reviews);
+  const [classroomGoal, setClassroomGoal] = useState<ClassroomGoal>(
+    initial.classroomGoal
+  );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('hub');
   const [logModalOpen, setLogModalOpen] = useState(false);
@@ -167,6 +182,7 @@ export function App() {
           logs,
           catalog,
           reviews,
+          classroomGoal,
           accounts,
           currentUserId,
         })
@@ -180,7 +196,17 @@ export function App() {
     } catch {
       // Ignore storage quota errors
     }
-  }, [profile, books, logs, catalog, reviews, accounts, currentUserId, currentUser]);
+  }, [
+    profile,
+    books,
+    logs,
+    catalog,
+    reviews,
+    classroomGoal,
+    accounts,
+    currentUserId,
+    currentUser,
+  ]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -783,6 +809,26 @@ export function App() {
     showToast('Review removed.');
   }
 
+  function handleUpdateClassroomGoal(
+    goal: ClassroomGoal,
+    applyToStudents: boolean
+  ) {
+    setClassroomGoal(goal);
+    if (applyToStudents) {
+      setProfile((prev) => ({
+        ...prev,
+        monthlyBookGoal: goal.monthlyBookGoal,
+        weeklyMinuteGoal: goal.weeklyMinuteGoal,
+        weeklyDaysGoal: goal.weeklyDaysGoal,
+      }));
+    }
+    showToast(
+      applyToStudents
+        ? 'Classroom goals saved and applied to students!'
+        : 'Classroom goals updated!'
+    );
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
@@ -997,9 +1043,11 @@ export function App() {
           <TeacherDashboard
             account={currentUser}
             studentProfile={profile}
+            classroomGoal={classroomGoal}
             books={books}
             logs={logs}
             studentStats={stats}
+            onUpdateClassroomGoal={handleUpdateClassroomGoal}
           />
         )}
 

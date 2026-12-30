@@ -2,13 +2,16 @@ import { useState } from 'react';
 import {
   Award,
   BookOpen,
+  Check,
   CheckCircle2,
   Download,
+  Edit2,
   Flame,
   GraduationCap,
   MessageSquareQuote,
   Search,
   Send,
+  Target,
   TrendingUp,
   Users,
   X,
@@ -17,6 +20,7 @@ import { CLASSMATES, GENRE_STYLES } from '../data/mockData';
 import type {
   AuthAccount,
   Book,
+  ClassroomGoal,
   Genre,
   ReadingLogEntry,
   StudentProfile,
@@ -25,6 +29,7 @@ import type {
 interface TeacherDashboardProps {
   account: AuthAccount;
   studentProfile: StudentProfile;
+  classroomGoal: ClassroomGoal;
   books: Book[];
   logs: ReadingLogEntry[];
   studentStats: {
@@ -35,6 +40,7 @@ interface TeacherDashboardProps {
     weeklyMinutes?: number;
     unlockedBadgesCount?: number;
   };
+  onUpdateClassroomGoal: (goal: ClassroomGoal, applyToStudents: boolean) => void;
 }
 
 interface RosterStudent {
@@ -58,9 +64,11 @@ interface RosterStudent {
 export function TeacherDashboard({
   account,
   studentProfile,
+  classroomGoal,
   books,
   logs,
   studentStats,
+  onUpdateClassroomGoal,
 }: TeacherDashboardProps) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -70,6 +78,9 @@ export function TeacherDashboard({
     null
   );
   const [cheerMessage, setCheerMessage] = useState<string | null>(null);
+  const [goalEditorOpen, setGoalEditorOpen] = useState(false);
+  const [goalForm, setGoalForm] = useState<ClassroomGoal>(classroomGoal);
+  const [applyToStudents, setApplyToStudents] = useState(true);
 
   const activeBookTitle =
     books.find((b) => b.status === 'reading')?.title ?? 'The Wild Robot';
@@ -81,9 +92,9 @@ export function TeacherDashboard({
       name: studentProfile.name,
       avatarEmoji: studentProfile.avatarEmoji,
       booksCompleted: studentStats.completedCount,
-      monthlyGoal: studentProfile.monthlyBookGoal,
+      monthlyGoal: classroomGoal.monthlyBookGoal,
       weeklyMinutes: activeWeeklyMins,
-      weeklyGoal: studentProfile.weeklyMinuteGoal,
+      weeklyGoal: classroomGoal.weeklyMinuteGoal,
       pagesRead: studentStats.totalPages,
       currentBook: activeBookTitle,
       xp: studentStats.totalXp,
@@ -91,7 +102,7 @@ export function TeacherDashboard({
       streakDays: studentStats.streak,
       badgesCount: studentStats.unlockedBadgesCount ?? 2,
       onTrack:
-        activeWeeklyMins >= studentProfile.weeklyMinuteGoal * 0.6 ||
+        activeWeeklyMins >= classroomGoal.weeklyMinuteGoal * 0.6 ||
         studentStats.streak >= 3,
       isPrimary: true,
     },
@@ -109,16 +120,16 @@ export function TeacherDashboard({
         name: c.name,
         avatarEmoji: c.avatarEmoji,
         booksCompleted: c.booksCompleted,
-        monthlyGoal: 6,
+        monthlyGoal: classroomGoal.monthlyBookGoal,
         weeklyMinutes: weeklyMins,
-        weeklyGoal: 150,
+        weeklyGoal: classroomGoal.weeklyMinuteGoal,
         pagesRead: pages,
         currentBook: currentTitles[idx] ?? 'Library Book',
         xp: c.xp,
         favoriteGenre: c.favoriteGenre,
         streakDays: c.streakDays ?? 2,
         badgesCount: c.achievements?.length ?? 1,
-        onTrack: weeklyMins >= 90,
+        onTrack: weeklyMins >= classroomGoal.weeklyMinuteGoal * 0.6,
       };
     }),
   ].sort((a, b) => b.xp - a.xp);
@@ -250,6 +261,189 @@ export function TeacherDashboard({
           {cheerMessage}
         </div>
       )}
+
+      {/* Classroom Reading Goals Card */}
+      <section className="quest-card rounded-3xl bg-white border border-amber-100 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-slate-800 flex items-center gap-2">
+              <Target className="w-5 h-5 text-rose-500" />
+              Classroom Reading Goals: {classroomGoal.challengeTitle}
+            </h2>
+            <p className="text-xs text-slate-500">
+              Per-student targets: {classroomGoal.monthlyBookGoal} books/month •{' '}
+              {classroomGoal.weeklyMinuteGoal} mins/week •{' '}
+              {classroomGoal.weeklyDaysGoal} days/week
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setGoalForm(classroomGoal);
+              setGoalEditorOpen((prev) => !prev);
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer w-fit"
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+            {goalEditorOpen ? 'Close Goal Editor' : 'Set Classroom Goals'}
+          </button>
+        </div>
+
+        {/* Class Total Books Progress */}
+        <div>
+          <div className="flex justify-between text-xs font-bold mb-1.5">
+            <span className="text-slate-600">
+              Class Challenge Progress ({totalClassBooks} /{' '}
+              {classroomGoal.classTotalBooksTarget} books)
+            </span>
+            <span className="text-emerald-600">
+              {Math.min(
+                100,
+                Math.round(
+                  (totalClassBooks /
+                    Math.max(1, classroomGoal.classTotalBooksTarget)) *
+                    100
+                )
+              )}
+              %
+            </span>
+          </div>
+          <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-500 to-sky-500 transition-all duration-500"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(
+                    (totalClassBooks /
+                      Math.max(1, classroomGoal.classTotalBooksTarget)) *
+                      100
+                  )
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        {goalEditorOpen && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onUpdateClassroomGoal(
+                {
+                  monthlyBookGoal: Math.max(1, goalForm.monthlyBookGoal),
+                  weeklyMinuteGoal: Math.max(15, goalForm.weeklyMinuteGoal),
+                  weeklyDaysGoal: Math.min(
+                    7,
+                    Math.max(1, goalForm.weeklyDaysGoal)
+                  ),
+                  classTotalBooksTarget: Math.max(
+                    5,
+                    goalForm.classTotalBooksTarget
+                  ),
+                  challengeTitle:
+                    goalForm.challengeTitle.trim() || 'Class Reading Challenge',
+                },
+                applyToStudents
+              );
+              setGoalEditorOpen(false);
+            }}
+            className="animate-pop rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-3"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="lg:col-span-2">
+                <label className="block text-[11px] font-bold text-emerald-900 mb-1">
+                  Classroom Challenge Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={goalForm.challengeTitle}
+                  onChange={(e) =>
+                    setGoalForm({ ...goalForm, challengeTitle: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-emerald-900 mb-1">
+                  Monthly Books / Student
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={goalForm.monthlyBookGoal}
+                  onChange={(e) =>
+                    setGoalForm({
+                      ...goalForm,
+                      monthlyBookGoal: Number(e.target.value),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-emerald-900 mb-1">
+                  Weekly Mins / Student
+                </label>
+                <input
+                  type="number"
+                  min={15}
+                  max={1000}
+                  step={5}
+                  value={goalForm.weeklyMinuteGoal}
+                  onChange={(e) =>
+                    setGoalForm({
+                      ...goalForm,
+                      weeklyMinuteGoal: Number(e.target.value),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-emerald-900 mb-1">
+                  Class Total Book Target
+                </label>
+                <input
+                  type="number"
+                  min={5}
+                  max={500}
+                  value={goalForm.classTotalBooksTarget}
+                  onChange={(e) =>
+                    setGoalForm({
+                      ...goalForm,
+                      classTotalBooksTarget: Number(e.target.value),
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs font-bold text-emerald-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={applyToStudents}
+                  onChange={(e) => setApplyToStudents(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-600 rounded"
+                />
+                Apply these weekly &amp; monthly targets to student dashboards
+              </label>
+
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                Save Classroom Goals
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       {/* Search, Filter & Export */}
       <section className="quest-card rounded-3xl bg-white border border-amber-100 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">

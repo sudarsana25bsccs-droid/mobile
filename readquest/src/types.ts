@@ -118,3 +118,11 @@ export interface BookReview {
   rating: number;
   comment: string;
 }
+
+export interface ClassroomGoal {
+  monthlyBookGoal: number;
+  weeklyMinuteGoal: number;
+  weeklyDaysGoal: number;
+  classTotalBooksTarget: number;
+  challengeTitle: string;
+}
