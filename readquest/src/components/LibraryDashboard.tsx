@@ -81,6 +81,37 @@ export function LibraryDashboard({
     'cat-4': 'Zoe Brooks',
     'cat-9': 'Leo Carter',
   });
+  const [returnedRecords, setReturnedRecords] = useState<
+    {
+      id: string;
+      bookId: string;
+      title: string;
+      coverEmoji: string;
+      borrower: string;
+      returnedAt: string;
+    }[]
+  >([
+    {
+      id: 'ret-1',
+      bookId: 'cat-1',
+      title: 'The Wild Robot',
+      coverEmoji: '🤖',
+      borrower: 'Noah Kim',
+      returnedAt: new Date(Date.now() - 86400000 * 2)
+        .toISOString()
+        .slice(0, 10),
+    },
+    {
+      id: 'ret-2',
+      bookId: 'cat-3',
+      title: 'The Westing Game',
+      coverEmoji: '🔍',
+      borrower: 'Sofia Patel',
+      returnedAt: new Date(Date.now() - 86400000 * 4)
+        .toISOString()
+        .slice(0, 10),
+    },
+  ]);
   const [selectedBorrower, setSelectedBorrower] = useState<string>(
     studentProfile.name
   );
@@ -143,6 +174,18 @@ export function LibraryDashboard({
     if (item.available) {
       setBorrowerMap((prev) => ({ ...prev, [item.id]: selectedBorrower }));
     } else {
+      const borrowerName = borrowerMap[item.id] ?? 'Student Reader';
+      setReturnedRecords((prev) => [
+        {
+          id: `ret-${Date.now()}`,
+          bookId: item.id,
+          title: item.title,
+          coverEmoji: item.coverEmoji,
+          borrower: borrowerName,
+          returnedAt: new Date().toISOString().slice(0, 10),
+        },
+        ...prev,
+      ]);
       setBorrowerMap((prev) => {
         const copy = { ...prev };
         delete copy[item.id];
@@ -498,24 +541,27 @@ export function LibraryDashboard({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Currently Checked Out */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {/* 1. Borrowed Books */}
             <div className="quest-card rounded-3xl bg-white border border-amber-100 p-5 space-y-3">
               <h3 className="font-display text-base font-bold text-slate-800 flex items-center justify-between">
-                <span>📤 Checked Out Books ({checkedOutCount})</span>
+                <span>📤 Borrowed Books</span>
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  {checkedOutCount}
+                </span>
               </h3>
               {catalog.filter((c) => !c.available).length === 0 ? (
                 <p className="text-sm text-slate-400 py-4 text-center">
-                  All books are currently in the library!
+                  No books are currently borrowed!
                 </p>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                   {catalog
                     .filter((c) => !c.available)
                     .map((item) => (
                       <div
                         key={item.id}
-                        className="p-3 rounded-2xl bg-amber-50/60 border border-amber-100 flex items-center justify-between gap-3"
+                        className="p-3 rounded-2xl bg-amber-50/70 border border-amber-100 flex items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span className="text-2xl">{item.coverEmoji}</span>
@@ -524,7 +570,7 @@ export function LibraryDashboard({
                               {item.title}
                             </div>
                             <div className="text-[11px] font-semibold text-amber-800">
-                              Borrowed by:{' '}
+                              Borrower:{' '}
                               {borrowerMap[item.id] ?? 'Student Reader'}
                             </div>
                           </div>
@@ -534,7 +580,7 @@ export function LibraryDashboard({
                           onClick={() => handleIssueOrReturn(item)}
                           className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer"
                         >
-                          Return Book
+                          Return
                         </button>
                       </div>
                     ))}
@@ -542,10 +588,52 @@ export function LibraryDashboard({
               )}
             </div>
 
-            {/* Available to Check Out */}
-            <div className="quest-card rounded-3xl bg-white border border-amber-100 p-5 space-y-3">
-              <h3 className="font-display text-base font-bold text-slate-800">
-                📥 Available on Shelf ({availableCount})
+            {/* 2. Returned Books */}
+            <div className="quest-card rounded-3xl bg-white border border-emerald-100 p-5 space-y-3">
+              <h3 className="font-display text-base font-bold text-slate-800 flex items-center justify-between">
+                <span>🔄 Returned Books</span>
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                  {returnedRecords.length}
+                </span>
+              </h3>
+              {returnedRecords.length === 0 ? (
+                <p className="text-sm text-slate-400 py-4 text-center">
+                  No returned books logged yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                  {returnedRecords.map((rec) => (
+                    <div
+                      key={rec.id}
+                      className="p-3 rounded-2xl bg-emerald-50/60 border border-emerald-100 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-2xl">{rec.coverEmoji}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-slate-800 truncate">
+                            {rec.title}
+                          </div>
+                          <div className="text-[11px] font-semibold text-emerald-700">
+                            Returned by {rec.borrower}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-400 shrink-0">
+                        {rec.returnedAt}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 3. Currently Available Books */}
+            <div className="quest-card rounded-3xl bg-white border border-sky-100 p-5 space-y-3">
+              <h3 className="font-display text-base font-bold text-slate-800 flex items-center justify-between">
+                <span>✅ Currently Available</span>
+                <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">
+                  {availableCount}
+                </span>
               </h3>
               <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                 {catalog
@@ -562,7 +650,8 @@ export function LibraryDashboard({
                             {item.title}
                           </div>
                           <div className="text-[11px] text-slate-500">
-                            {item.author} • {item.qrCode ?? item.id}
+                            {item.shelfLocation ?? item.author} •{' '}
+                            {item.qrCode ?? item.id}
                           </div>
                         </div>
                       </div>
