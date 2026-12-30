@@ -19,12 +19,14 @@ import {
 import { CLASSMATES, GENRE_STYLES } from '../data/mockData';
 import type {
   AuthAccount,
+  BadgeInfo,
   Book,
   ClassroomGoal,
   Genre,
   ReadingLogEntry,
   StudentProfile,
 } from '../types';
+import { getLevelInfo } from '../utils/questStats';
 
 interface TeacherDashboardProps {
   account: AuthAccount;
@@ -39,6 +41,7 @@ interface TeacherDashboardProps {
     streak: number;
     weeklyMinutes?: number;
     unlockedBadgesCount?: number;
+    badges?: BadgeInfo[];
   };
   onUpdateClassroomGoal: (goal: ClassroomGoal, applyToStudents: boolean) => void;
 }
@@ -54,9 +57,13 @@ interface RosterStudent {
   pagesRead: number;
   currentBook: string;
   xp: number;
+  level: number;
+  levelTitle: string;
+  levelProgressPct: number;
   favoriteGenre: Genre;
   streakDays: number;
   badgesCount: number;
+  achievements: { emoji: string; name: string }[];
   onTrack: boolean;
   isPrimary?: boolean;
 }
@@ -86,6 +93,12 @@ export function TeacherDashboard({
     books.find((b) => b.status === 'reading')?.title ?? 'The Wild Robot';
   const activeWeeklyMins = studentStats.weeklyMinutes ?? 115;
 
+  const activeAchievements =
+    studentStats.badges
+      ?.filter((b) => b.unlocked)
+      .map((b) => ({ emoji: b.emoji, name: b.name })) ?? [];
+  const activeLevel = getLevelInfo(studentStats.totalXp);
+
   const roster: RosterStudent[] = [
     {
       id: 'stu-active',
@@ -98,9 +111,13 @@ export function TeacherDashboard({
       pagesRead: studentStats.totalPages,
       currentBook: activeBookTitle,
       xp: studentStats.totalXp,
+      level: activeLevel.level,
+      levelTitle: activeLevel.levelTitle,
+      levelProgressPct: activeLevel.levelProgressPct,
       favoriteGenre: 'Sci-Fi' as Genre,
       streakDays: studentStats.streak,
-      badgesCount: studentStats.unlockedBadgesCount ?? 2,
+      badgesCount: activeAchievements.length,
+      achievements: activeAchievements,
       onTrack:
         activeWeeklyMins >= classroomGoal.weeklyMinuteGoal * 0.6 ||
         studentStats.streak >= 3,
@@ -115,6 +132,8 @@ export function TeacherDashboard({
         'Space Case',
         'New Kid',
       ];
+      const lvl = getLevelInfo(c.xp);
+      const achs = c.achievements ?? [];
       return {
         id: c.id,
         name: c.name,
@@ -126,9 +145,13 @@ export function TeacherDashboard({
         pagesRead: pages,
         currentBook: currentTitles[idx] ?? 'Library Book',
         xp: c.xp,
+        level: lvl.level,
+        levelTitle: lvl.levelTitle,
+        levelProgressPct: lvl.levelProgressPct,
         favoriteGenre: c.favoriteGenre,
         streakDays: c.streakDays ?? 2,
-        badgesCount: c.achievements?.length ?? 1,
+        badgesCount: achs.length,
+        achievements: achs,
         onTrack: weeklyMins >= classroomGoal.weeklyMinuteGoal * 0.6,
       };
     }),
@@ -511,10 +534,11 @@ export function TeacherDashboard({
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase">
                 <th className="py-2.5 pr-4">Student</th>
+                <th className="py-2.5 px-3">Reading Level</th>
                 <th className="py-2.5 px-3">Currently Reading</th>
                 <th className="py-2.5 px-3">Monthly Book Goal</th>
                 <th className="py-2.5 px-3">Weekly Minutes</th>
-                <th className="py-2.5 px-3">Streak &amp; Badges</th>
+                <th className="py-2.5 px-3">Achievements</th>
                 <th className="py-2.5 pl-3 text-right">Action</th>
               </tr>
             </thead>
@@ -548,6 +572,23 @@ export function TeacherDashboard({
                             {st.favoriteGenre}
                           </span>
                         </div>
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3 min-w-[140px]">
+                      <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">
+                        Lv.{st.level} • {st.levelTitle}
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-indigo-500"
+                            style={{ width: `${st.levelProgressPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {st.xp} XP
+                        </span>
                       </div>
                     </td>
 
@@ -601,15 +642,20 @@ export function TeacherDashboard({
                     </td>
 
                     <td className="py-3 px-3">
-                      <div className="flex items-center gap-2 text-xs font-bold">
-                        <span className="inline-flex items-center gap-0.5 text-orange-600">
+                      <div className="flex items-center gap-1 flex-wrap max-w-[180px]">
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-orange-600 mr-1">
                           <Flame className="w-3.5 h-3.5" />
                           {st.streakDays}d
                         </span>
-                        <span className="inline-flex items-center gap-0.5 text-amber-600">
-                          <Award className="w-3.5 h-3.5" />
-                          {st.badgesCount}
-                        </span>
+                        {st.achievements.map((ach) => (
+                          <span
+                            key={ach.name}
+                            title={ach.name}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900"
+                          >
+                            {ach.emoji}
+                          </span>
+                        ))}
                       </div>
                     </td>
 
@@ -641,6 +687,7 @@ export function TeacherDashboard({
                   {selectedStudent.name} — Detailed Progress
                 </h3>
                 <p className="text-xs font-semibold text-slate-500">
+                  Lv.{selectedStudent.level} {selectedStudent.levelTitle} •
                   Currently reading: {selectedStudent.currentBook} •{' '}
                   {selectedStudent.xp} XP
                 </p>
@@ -707,6 +754,30 @@ export function TeacherDashboard({
                   : '⚡ Needs Encouragement'}
               </div>
             </div>
+          </div>
+
+          <div className="pt-2 border-t border-emerald-200/70">
+            <div className="text-xs font-bold text-slate-600 mb-2 flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-amber-500" />
+              Earned Achievements ({selectedStudent.achievements.length})
+            </div>
+            {selectedStudent.achievements.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                No badges unlocked yet—working toward First Book!
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {selectedStudent.achievements.map((ach) => (
+                  <span
+                    key={ach.name}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-amber-200 text-xs font-bold text-slate-700 shadow-2xs"
+                  >
+                    <span>{ach.emoji}</span>
+                    <span>{ach.name}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}

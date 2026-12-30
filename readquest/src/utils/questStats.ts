@@ -9,6 +9,16 @@ const LEVEL_TITLES = [
   'Library Legend',
 ];
 
+export function getLevelInfo(totalXp: number) {
+  const xpPerLevel = 250;
+  const level = Math.floor(totalXp / xpPerLevel) + 1;
+  const currentLevelXp = totalXp % xpPerLevel;
+  const levelProgressPct = Math.round((currentLevelXp / xpPerLevel) * 100);
+  const levelTitle =
+    LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
+  return { level, levelTitle, currentLevelXp, xpPerLevel, levelProgressPct };
+}
+
 export function computeQuestStats(books: Book[], logs: ReadingLogEntry[]) {
   const completedBooks = books.filter((b) => b.status === 'completed');
   const readingBooks = books.filter((b) => b.status === 'reading');
@@ -18,12 +28,8 @@ export function computeQuestStats(books: Book[], logs: ReadingLogEntry[]) {
   const totalXp =
     logs.reduce((sum, l) => sum + l.xpEarned, 0) + completedBooks.length * 100;
 
-  const xpPerLevel = 250;
-  const level = Math.floor(totalXp / xpPerLevel) + 1;
-  const currentLevelXp = totalXp % xpPerLevel;
-  const levelProgressPct = Math.round((currentLevelXp / xpPerLevel) * 100);
-  const levelTitle =
-    LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
+  const { level, levelTitle, currentLevelXp, xpPerLevel, levelProgressPct } =
+    getLevelInfo(totalXp);
 
   // Compute current streak (consecutive days ending today or yesterday)
   const logDates = new Set(logs.map((l) => l.date));
