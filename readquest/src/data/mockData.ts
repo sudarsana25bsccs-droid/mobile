@@ -88,6 +88,12 @@ function daysAgo(n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+function daysFromNow(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export const INITIAL_BOOKS: Book[] = [
   {
     id: 'book-1',
@@ -100,6 +106,7 @@ export const INITIAL_BOOKS: Book[] = [
     coverGradient: 'from-emerald-500 via-teal-400 to-cyan-400',
     coverEmoji: '🤖',
     startedAt: daysAgo(6),
+    dueDate: daysFromNow(2),
     gradeLevel: 'Grades 3–6',
   },
   {
@@ -113,6 +120,7 @@ export const INITIAL_BOOKS: Book[] = [
     coverGradient: 'from-indigo-600 via-purple-500 to-pink-500',
     coverEmoji: '💎',
     startedAt: daysAgo(3),
+    dueDate: daysFromNow(6),
     gradeLevel: 'Grades 4–7',
   },
   {

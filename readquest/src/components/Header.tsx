@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Compass,
   Flame,
@@ -31,8 +32,10 @@ interface HeaderProps {
   onSelectTab: (tab: ActiveTab) => void;
   onOpenLogModal: () => void;
   onOpenScanner: () => void;
+  onOpenNotifications: () => void;
   onOpenProfileModal: () => void;
   onSignOut: () => void;
+  unreadNotificationsCount: number;
   profile: StudentProfile;
   level: number;
   streak: number;
@@ -56,8 +59,10 @@ export function Header({
   onSelectTab,
   onOpenLogModal,
   onOpenScanner,
+  onOpenNotifications,
   onOpenProfileModal,
   onSignOut,
+  unreadNotificationsCount,
   profile,
   level,
   streak,
@@ -173,6 +178,20 @@ export function Header({
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              title="Notifications & Reminders"
+              className="relative p-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition-colors cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-xs">
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </button>
 
             <button
               type="button"

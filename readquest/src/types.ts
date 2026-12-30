@@ -23,6 +23,7 @@ export interface Book {
   coverEmoji: string;
   startedAt?: string;
   completedAt?: string;
+  dueDate?: string;
   gradeLevel?: string;
 }
 
@@ -125,4 +126,16 @@ export interface ClassroomGoal {
   weeklyDaysGoal: number;
   classTotalBooksTarget: number;
   challengeTitle: string;
+}
+
+export type NotificationCategory = 'goal' | 'return';
+
+export interface AppNotification {
+  id: string;
+  category: NotificationCategory;
+  severity: 'info' | 'warning' | 'urgent' | 'success';
+  title: string;
+  message: string;
+  actionLabel?: string;
+  bookId?: string;
 }

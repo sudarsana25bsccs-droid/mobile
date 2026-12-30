@@ -24,6 +24,7 @@ import { Header, type ActiveTab } from './components/Header';
 import { LibraryCatalog } from './components/LibraryCatalog';
 import { LibraryDashboard } from './components/LibraryDashboard';
 import { LogReadingModal } from './components/LogReadingModal';
+import { NotificationsPanel } from './components/NotificationsPanel';
 import { ProfileModal } from './components/ProfileModal';
 import { QuestHub } from './components/QuestHub';
 import { ReadingHistoryPage } from './components/ReadingHistoryPage';
@@ -40,6 +41,7 @@ import {
   LIBRARY_CATALOG,
 } from './data/mockData';
 import type {
+  AppNotification,
   AuthAccount,
   BadgeInfo,
   Book,
@@ -53,6 +55,7 @@ import type {
   UserRole,
 } from './types';
 import { computeQuestStats } from './utils/questStats';
+import { computeNotifications } from './utils/reminders';
 
 const STORAGE_KEY = 'readquest_state_v2';
 
@@ -161,6 +164,10 @@ export function App() {
   );
   const [newlyUnlockedBadge, setNewlyUnlockedBadge] =
     useState<BadgeInfo | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<
+    string[]
+  >([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const prevUnlockedRef = useRef<{ userId: string | null; ids: Set<string> }>({
@@ -335,6 +342,26 @@ export function App() {
   }
 
   const stats = useMemo(() => computeQuestStats(books, logs), [books, logs]);
+
+  const notifications = useMemo(() => {
+    if (!currentUser) return [];
+    return computeNotifications({
+      role: currentUser.role,
+      profile,
+      books,
+      logs,
+      catalog,
+      weeklyMinutes: stats.weeklyMinutes,
+      weeklyActiveDays: stats.weeklyActiveDays,
+      completedCount: stats.completedCount,
+      monthlyPages: stats.monthlyPages,
+      streak: stats.streak,
+    });
+  }, [currentUser, profile, books, logs, catalog, stats]);
+
+  const unreadNotificationsCount = notifications.filter(
+    (n) => !dismissedNotificationIds.includes(n.id)
+  ).length;
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'student') return;
@@ -830,6 +857,29 @@ export function App() {
     );
   }
 
+  function handleNotificationAction(item: AppNotification) {
+    if (item.actionLabel === 'Log Reading') {
+      setNotificationsOpen(false);
+      handleOpenLogForBook(undefined);
+      return;
+    }
+    if (item.actionLabel === 'Renew +7d' && item.bookId) {
+      const target = books.find((b) => b.id === item.bookId);
+      const base = target?.dueDate
+        ? new Date(`${target.dueDate}T00:00:00`)
+        : new Date();
+      base.setDate(base.getDate() + 7);
+      const nextDue = base.toISOString().slice(0, 10);
+      setBooks((prev) =>
+        prev.map((b) => (b.id === item.bookId ? { ...b, dueDate: nextDue } : b))
+      );
+      setDismissedNotificationIds((prev) => [...prev, item.id]);
+      showToast(
+        `Renewed "${target?.title ?? 'book'}"! New return date: ${nextDue}`
+      );
+    }
+  }
+
   function handleResetDemo() {
     setProfile(INITIAL_PROFILE);
     setBooks(INITIAL_BOOKS);
@@ -938,8 +988,10 @@ export function App() {
         onSelectTab={setActiveTab}
         onOpenLogModal={() => handleOpenLogForBook(undefined)}
         onOpenScanner={() => setScannerOpen(true)}
+        onOpenNotifications={() => setNotificationsOpen(true)}
         onOpenProfileModal={() => setProfileModalOpen(true)}
         onSignOut={handleSignOut}
+        unreadNotificationsCount={unreadNotificationsCount}
         profile={profile}
         level={stats.level}
         streak={stats.streak}
@@ -1134,6 +1186,21 @@ export function App() {
           onClose={() => setReviewTarget(null)}
           onAddReview={handleAddReview}
           onDeleteReview={handleDeleteReview}
+        />
+      )}
+
+      {notificationsOpen && (
+        <NotificationsPanel
+          notifications={notifications}
+          dismissedIds={dismissedNotificationIds}
+          onDismiss={(id) =>
+            setDismissedNotificationIds((prev) => [...prev, id])
+          }
+          onDismissAll={() =>
+            setDismissedNotificationIds(notifications.map((n) => n.id))
+          }
+          onAction={handleNotificationAction}
+          onClose={() => setNotificationsOpen(false)}
         />
       )}
 
