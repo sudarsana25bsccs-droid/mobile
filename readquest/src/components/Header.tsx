@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   Compass,
   Flame,
@@ -18,6 +19,7 @@ export type ActiveTab =
   | 'hub'
   | 'log'
   | 'history'
+  | 'reports'
   | 'search'
   | 'catalog'
   | 'badges';
@@ -41,7 +43,8 @@ const TABS: { id: ActiveTab; label: string; icon: typeof Compass }[] = [
   { id: 'hub', label: 'Quest Hub', icon: Compass },
   { id: 'log', label: 'My Reading Log', icon: BookOpen },
   { id: 'history', label: 'History', icon: History },
-  { id: 'search', label: 'Book Search', icon: Search },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'search', label: 'Search', icon: Search },
   { id: 'catalog', label: 'Catalog', icon: Library },
   { id: 'badges', label: 'Badges', icon: Trophy },
 ];

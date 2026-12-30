@@ -28,6 +28,7 @@ import { ProfileModal } from './components/ProfileModal';
 import { QuestHub } from './components/QuestHub';
 import { ReadingHistoryPage } from './components/ReadingHistoryPage';
 import { ReadingLogView } from './components/ReadingLogView';
+import { ReadingReportsView } from './components/ReadingReportsView';
 import { ScannerModal } from './components/ScannerModal';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { DEMO_ACCOUNTS } from './data/authData';
@@ -1004,6 +1005,14 @@ export function App() {
 
             {activeTab === 'history' && (
               <ReadingHistoryPage
+                profile={profile}
+                books={books}
+                logs={logs}
+              />
+            )}
+
+            {activeTab === 'reports' && (
+              <ReadingReportsView
                 profile={profile}
                 books={books}
                 logs={logs}

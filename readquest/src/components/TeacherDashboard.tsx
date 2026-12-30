@@ -27,6 +27,7 @@ import type {
   StudentProfile,
 } from '../types';
 import { getLevelInfo } from '../utils/questStats';
+import { ReadingReportsView } from './ReadingReportsView';
 
 interface TeacherDashboardProps {
   account: AuthAccount;
@@ -820,6 +821,15 @@ export function TeacherDashboard({
             })}
         </div>
       </section>
+
+      {/* Weekly & Monthly Classroom Reading Reports */}
+      <ReadingReportsView
+        title={`${account.grade ?? 'Classroom'} Reading Reports & Analytics`}
+        subtitle={`Weekly & monthly charts for ${account.school}`}
+        profile={studentProfile}
+        books={books}
+        logs={logs}
+      />
     </div>
   );
 }

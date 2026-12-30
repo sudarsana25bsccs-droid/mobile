@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BarChart3,
   BookOpen,
   BookPlus,
   Building2,
@@ -29,6 +30,7 @@ import { BookCover } from './BookCover';
 import { CatalogBookModal } from './CatalogBookModal';
 import { InventoryManagementView } from './InventoryManagementView';
 import { PopularBooksSection } from './PopularBooksSection';
+import { ReadingReportsView } from './ReadingReportsView';
 import { StarRating } from './StarRating';
 
 interface LibraryDashboardProps {
@@ -56,7 +58,7 @@ const GENRES: Genre[] = [
   'Realistic Fiction',
 ];
 
-type LibrarianTab = 'catalog' | 'inventory' | 'circulation' | 'activity';
+type LibrarianTab = 'catalog' | 'inventory' | 'circulation' | 'activity' | 'reports';
 
 export function LibraryDashboard({
   account,
@@ -268,6 +270,11 @@ export function LibraryDashboard({
               id: 'activity',
               label: `Activity & Reviews (${reviews.length})`,
               icon: Users,
+            },
+            {
+              id: 'reports',
+              label: 'Reading Reports',
+              icon: BarChart3,
             },
           ] as const
         ).map((item) => {
@@ -767,6 +774,16 @@ export function LibraryDashboard({
           </div>
           </div>
         </div>
+      )}
+
+      {tab === 'reports' && (
+        <ReadingReportsView
+          title="School Library Reading Reports"
+          subtitle={`Weekly & monthly reading analytics for ${account.school}`}
+          profile={studentProfile}
+          books={books}
+          logs={logs}
+        />
       )}
 
       {modalOpen && (
