@@ -1,6 +1,26 @@
-import { BookOpen, GraduationCap, MessageSquareQuote, Users } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Download,
+  Flame,
+  GraduationCap,
+  MessageSquareQuote,
+  Search,
+  Send,
+  TrendingUp,
+  Users,
+  X,
+} from 'lucide-react';
 import { CLASSMATES, GENRE_STYLES } from '../data/mockData';
-import type { AuthAccount, Book, ReadingLogEntry, StudentProfile } from '../types';
+import type {
+  AuthAccount,
+  Book,
+  Genre,
+  ReadingLogEntry,
+  StudentProfile,
+} from '../types';
 
 interface TeacherDashboardProps {
   account: AuthAccount;
@@ -12,7 +32,27 @@ interface TeacherDashboardProps {
     totalPages: number;
     totalXp: number;
     streak: number;
+    weeklyMinutes?: number;
+    unlockedBadgesCount?: number;
   };
+}
+
+interface RosterStudent {
+  id: string;
+  name: string;
+  avatarEmoji: string;
+  booksCompleted: number;
+  monthlyGoal: number;
+  weeklyMinutes: number;
+  weeklyGoal: number;
+  pagesRead: number;
+  currentBook: string;
+  xp: number;
+  favoriteGenre: Genre;
+  streakDays: number;
+  badgesCount: number;
+  onTrack: boolean;
+  isPrimary?: boolean;
 }
 
 export function TeacherDashboard({
@@ -22,111 +62,371 @@ export function TeacherDashboard({
   logs,
   studentStats,
 }: TeacherDashboardProps) {
-  const students = [
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'on_track' | 'needs_support'
+  >('all');
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
+    null
+  );
+  const [cheerMessage, setCheerMessage] = useState<string | null>(null);
+
+  const activeBookTitle =
+    books.find((b) => b.status === 'reading')?.title ?? 'The Wild Robot';
+  const activeWeeklyMins = studentStats.weeklyMinutes ?? 115;
+
+  const roster: RosterStudent[] = [
     {
       id: 'stu-active',
       name: studentProfile.name,
       avatarEmoji: studentProfile.avatarEmoji,
       booksCompleted: studentStats.completedCount,
+      monthlyGoal: studentProfile.monthlyBookGoal,
+      weeklyMinutes: activeWeeklyMins,
+      weeklyGoal: studentProfile.weeklyMinuteGoal,
+      pagesRead: studentStats.totalPages,
+      currentBook: activeBookTitle,
       xp: studentStats.totalXp,
-      favoriteGenre: 'Sci-Fi' as const,
-      streak: `${studentStats.streak}d`,
+      favoriteGenre: 'Sci-Fi' as Genre,
+      streakDays: studentStats.streak,
+      badgesCount: studentStats.unlockedBadgesCount ?? 2,
+      onTrack:
+        activeWeeklyMins >= studentProfile.weeklyMinuteGoal * 0.6 ||
+        studentStats.streak >= 3,
+      isPrimary: true,
     },
-    ...CLASSMATES.map((c, idx) => ({
-      ...c,
-      streak: `${4 - idx}d`,
-    })),
+    ...CLASSMATES.map((c, idx) => {
+      const weeklyMins = [165, 140, 95, 55][idx] ?? 80;
+      const pages = [1240, 980, 690, 410][idx] ?? 500;
+      const currentTitles = [
+        'Wings of Fire: The Dragonet Prophecy',
+        'The Westing Game',
+        'Space Case',
+        'New Kid',
+      ];
+      return {
+        id: c.id,
+        name: c.name,
+        avatarEmoji: c.avatarEmoji,
+        booksCompleted: c.booksCompleted,
+        monthlyGoal: 6,
+        weeklyMinutes: weeklyMins,
+        weeklyGoal: 150,
+        pagesRead: pages,
+        currentBook: currentTitles[idx] ?? 'Library Book',
+        xp: c.xp,
+        favoriteGenre: c.favoriteGenre,
+        streakDays: c.streakDays ?? 2,
+        badgesCount: c.achievements?.length ?? 1,
+        onTrack: weeklyMins >= 90,
+      };
+    }),
   ].sort((a, b) => b.xp - a.xp);
 
-  const totalClassBooks = students.reduce((s, st) => s + st.booksCompleted, 0);
+  const filteredRoster = roster.filter((st) => {
+    const q = query.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      st.name.toLowerCase().includes(q) ||
+      st.currentBook.toLowerCase().includes(q) ||
+      st.favoriteGenre.toLowerCase().includes(q);
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'on_track' && st.onTrack) ||
+      (statusFilter === 'needs_support' && !st.onTrack);
+    return matchesQuery && matchesStatus;
+  });
+
+  const totalClassBooks = roster.reduce((s, st) => s + st.booksCompleted, 0);
+  const totalClassPages = roster.reduce((s, st) => s + st.pagesRead, 0);
+  const onTrackCount = roster.filter((st) => st.onTrack).length;
+  const selectedStudent =
+    roster.find((st) => st.id === selectedStudentId) ?? null;
+
+  function handleSendCheer(studentName: string) {
+    setCheerMessage(
+      `Encouragement note sent to ${studentName}! 🌟`
+    );
+    window.setTimeout(() => setCheerMessage(null), 3200);
+  }
+
+  function exportClassReportCsv() {
+    const header = [
+      'Student',
+      'Favorite Genre',
+      'Current Book',
+      'Books Completed',
+      'Monthly Goal',
+      'Weekly Minutes',
+      'Pages Read',
+      'Streak Days',
+      'Quest XP',
+      'Status',
+    ];
+    const rows = roster.map((st) => [
+      st.name,
+      st.favoriteGenre,
+      st.currentBook,
+      String(st.booksCompleted),
+      String(st.monthlyGoal),
+      String(st.weeklyMinutes),
+      String(st.pagesRead),
+      String(st.streakDays),
+      String(st.xp),
+      st.onTrack ? 'On Track' : 'Needs Encouragement',
+    ]);
+    const csv = [header, ...rows]
+      .map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(account.grade ?? 'class').toLowerCase().replace(/\s+/g, '-')}-reading-report.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div className="space-y-6 animate-pop">
       {/* Teacher Hero */}
       <section className="rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-500 to-sky-500 p-6 sm:p-8 text-white shadow-xl shadow-emerald-500/15">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">
               <GraduationCap className="w-3.5 h-3.5" />
-              Teacher Portal • {account.grade ?? 'Grade 5'}{' '}
+              Teacher Reading Monitor • {account.grade ?? 'Grade 5'}{' '}
               {account.classroom ? `(${account.classroom})` : ''}
             </span>
             <h1 className="font-display text-2xl sm:text-3xl font-bold mt-2">
               Welcome, {account.name} 🍎
             </h1>
             <p className="text-emerald-50 text-sm mt-1">
-              {account.school} — Track your classroom&apos;s reading momentum
-              and reflections.
+              {account.school} — Monitor student reading progress, weekly
+              minutes, and classroom reflections.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3 shrink-0">
-            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 p-4 text-center">
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 px-4 py-3 text-center">
               <div className="font-display text-2xl font-bold">
-                {students.length}
+                {roster.length}
               </div>
-              <div className="text-xs font-semibold text-emerald-50">
-                Active Readers
+              <div className="text-[11px] font-semibold text-emerald-50">
+                Students
               </div>
             </div>
-            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 p-4 text-center">
+            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 px-4 py-3 text-center">
               <div className="font-display text-2xl font-bold">
                 {totalClassBooks}
               </div>
-              <div className="text-xs font-semibold text-emerald-50">
-                Books Finished
+              <div className="text-[11px] font-semibold text-emerald-50">
+                Books Read
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 px-4 py-3 text-center">
+              <div className="font-display text-2xl font-bold">
+                {totalClassPages.toLocaleString()}
+              </div>
+              <div className="text-[11px] font-semibold text-emerald-50">
+                Class Pages
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 px-4 py-3 text-center">
+              <div className="font-display text-2xl font-bold">
+                {onTrackCount}/{roster.length}
+              </div>
+              <div className="text-[11px] font-semibold text-emerald-50">
+                On Track
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Class Roster Progress */}
+      {cheerMessage && (
+        <div className="animate-pop rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm font-bold text-emerald-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          {cheerMessage}
+        </div>
+      )}
+
+      {/* Search, Filter & Export */}
+      <section className="quest-card rounded-3xl bg-white border border-amber-100 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search student name, current book, or genre..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'all', label: `All (${roster.length})` },
+              { id: 'on_track', label: `On Track (${onTrackCount})` },
+              {
+                id: 'needs_support',
+                label: `Needs Support (${roster.length - onTrackCount})`,
+              },
+            ] as const
+          ).map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              onClick={() => setStatusFilter(chip.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                statusFilter === chip.id
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={exportClassReportCsv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export Class CSV
+          </button>
+        </div>
+      </section>
+
+      {/* Class Reading Progress Table */}
       <section className="quest-card rounded-3xl bg-white border border-amber-100 p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-600" />
-            Classroom Reading Roster
+            Student Reading Progress
           </h2>
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">
-            Sorted by XP
+            Click a student for details
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase">
+              <tr className="border-b border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase">
                 <th className="py-2.5 pr-4">Student</th>
-                <th className="py-2.5 px-3">Favorite Genre</th>
-                <th className="py-2.5 px-3">Books Done</th>
-                <th className="py-2.5 px-3">Streak</th>
-                <th className="py-2.5 pl-3 text-right">Quest XP</th>
+                <th className="py-2.5 px-3">Currently Reading</th>
+                <th className="py-2.5 px-3">Monthly Book Goal</th>
+                <th className="py-2.5 px-3">Weekly Minutes</th>
+                <th className="py-2.5 px-3">Streak &amp; Badges</th>
+                <th className="py-2.5 pl-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {students.map((st) => {
+              {filteredRoster.map((st) => {
                 const gStyle = GENRE_STYLES[st.favoriteGenre];
+                const bookPct = Math.min(
+                  100,
+                  Math.round((st.booksCompleted / st.monthlyGoal) * 100)
+                );
+                const minPct = Math.min(
+                  100,
+                  Math.round((st.weeklyMinutes / st.weeklyGoal) * 100)
+                );
+
                 return (
-                  <tr key={st.id} className="hover:bg-amber-50/40">
-                    <td className="py-3 pr-4 font-bold text-slate-800 flex items-center gap-2.5">
-                      <span className="text-xl">{st.avatarEmoji}</span>
-                      <span>{st.name}</span>
+                  <tr
+                    key={st.id}
+                    className="hover:bg-amber-50/40 transition-colors"
+                  >
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-2xl">{st.avatarEmoji}</span>
+                        <div>
+                          <div className="font-bold text-slate-800">
+                            {st.name}
+                          </div>
+                          <span
+                            className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${gStyle.bg} ${gStyle.text}`}
+                          >
+                            {st.favoriteGenre}
+                          </span>
+                        </div>
+                      </div>
                     </td>
+
                     <td className="py-3 px-3">
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${gStyle.bg} ${gStyle.text}`}
+                      <div className="text-xs font-bold text-slate-700 max-w-[180px] truncate">
+                        {st.currentBook}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {st.pagesRead.toLocaleString()} pages total
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3 min-w-[140px]">
+                      <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                        <span>
+                          {st.booksCompleted}/{st.monthlyGoal} books
+                        </span>
+                        <span>{bookPct}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500"
+                          style={{ width: `${bookPct}%` }}
+                        />
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3 min-w-[140px]">
+                      <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                        <span>
+                          {st.weeklyMinutes}/{st.weeklyGoal}m
+                        </span>
+                        <span
+                          className={
+                            st.onTrack ? 'text-emerald-600' : 'text-amber-600'
+                          }
+                        >
+                          {minPct}%
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            st.onTrack
+                              ? 'bg-gradient-to-r from-sky-400 to-indigo-500'
+                              : 'bg-amber-400'
+                          }`}
+                          style={{ width: `${minPct}%` }}
+                        />
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3">
+                      <div className="flex items-center gap-2 text-xs font-bold">
+                        <span className="inline-flex items-center gap-0.5 text-orange-600">
+                          <Flame className="w-3.5 h-3.5" />
+                          {st.streakDays}d
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-amber-600">
+                          <Award className="w-3.5 h-3.5" />
+                          {st.badgesCount}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="py-3 pl-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStudentId(st.id)}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer"
                       >
-                        {st.favoriteGenre}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-slate-700">
-                      {st.booksCompleted}
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-orange-600">
-                      🔥 {st.streak}
-                    </td>
-                    <td className="py-3 pl-3 text-right font-display font-bold text-emerald-600">
-                      {st.xp} XP
+                        Inspect
+                      </button>
                     </td>
                   </tr>
                 );
@@ -136,12 +436,99 @@ export function TeacherDashboard({
         </div>
       </section>
 
+      {/* Selected Student Progress Drawer */}
+      {selectedStudent && (
+        <section className="animate-pop quest-card rounded-3xl bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-200 p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-4xl">{selectedStudent.avatarEmoji}</span>
+              <div>
+                <h3 className="font-display text-xl font-bold text-slate-800">
+                  {selectedStudent.name} — Detailed Progress
+                </h3>
+                <p className="text-xs font-semibold text-slate-500">
+                  Currently reading: {selectedStudent.currentBook} •{' '}
+                  {selectedStudent.xp} XP
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleSendCheer(selectedStudent.name)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Send Encouragement
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStudentId(null)}
+                className="p-2 rounded-xl bg-white text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-2xl bg-white p-3.5 border border-emerald-100">
+              <div className="text-[11px] font-bold text-slate-400">
+                Books Finished
+              </div>
+              <div className="font-display text-xl font-bold text-emerald-700">
+                {selectedStudent.booksCompleted} / {selectedStudent.monthlyGoal}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white p-3.5 border border-emerald-100">
+              <div className="text-[11px] font-bold text-slate-400">
+                Weekly Minutes
+              </div>
+              <div className="font-display text-xl font-bold text-sky-600">
+                {selectedStudent.weeklyMinutes} / {selectedStudent.weeklyGoal}m
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white p-3.5 border border-emerald-100">
+              <div className="text-[11px] font-bold text-slate-400">
+                Total Pages
+              </div>
+              <div className="font-display text-xl font-bold text-indigo-600">
+                {selectedStudent.pagesRead.toLocaleString()}
+              </div>
+            </div>
+            <div className="rounded-2xl bg-white p-3.5 border border-emerald-100">
+              <div className="text-[11px] font-bold text-slate-400">
+                Status
+              </div>
+              <div
+                className={`font-display text-base font-bold mt-0.5 ${
+                  selectedStudent.onTrack
+                    ? 'text-emerald-600'
+                    : 'text-amber-600'
+                }`}
+              >
+                {selectedStudent.onTrack
+                  ? '✓ On Track'
+                  : '⚡ Needs Encouragement'}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Recent Student Reflections */}
       <section className="quest-card rounded-3xl bg-white border border-amber-100 p-5 sm:p-6 space-y-3">
-        <h2 className="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
-          <MessageSquareQuote className="w-5 h-5 text-sky-500" />
-          Recent Student Reading Notes
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+            <MessageSquareQuote className="w-5 h-5 text-sky-500" />
+            Recent Student Reading Notes
+          </h2>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+            Live reading logs
+          </span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {logs
             .filter((l) => l.note.trim())
