@@ -908,6 +908,7 @@ export function App() {
                 books={books}
                 logs={logs}
                 reviews={reviews}
+                catalog={catalog}
                 stats={stats}
                 onQuickAddPages={handleQuickAddPages}
                 onMarkFinished={handleMarkFinished}
@@ -925,6 +926,9 @@ export function App() {
                   showToast('Weekly & monthly reading goals updated!');
                 }}
                 onOpenQuickLog={() => handleOpenLogForBook(undefined)}
+                onBorrowCatalogBook={(item) =>
+                  handleAddFromCatalog(item, 'reading')
+                }
                 onOpenCatalog={() => setActiveTab('catalog')}
                 onOpenBadges={() => setActiveTab('badges')}
                 onOpenReadingLog={() => setActiveTab('log')}

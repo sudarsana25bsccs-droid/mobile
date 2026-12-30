@@ -15,6 +15,7 @@ import type {
   Book,
   BookReview,
   Genre,
+  LibraryCatalogBook,
   ReadingLogEntry,
   StudentProfile,
 } from '../types';
@@ -22,6 +23,7 @@ import { AnimatedBadgeCard } from './AnimatedBadgeCard';
 import type { ReviewTargetBook } from './BookReviewsModal';
 import { BookCover } from './BookCover';
 import { MotivationalBanner } from './MotivationalBanner';
+import { PopularBooksSection } from './PopularBooksSection';
 import { ReadingGoalTracker } from './ReadingGoalTracker';
 import { StarRating } from './StarRating';
 
@@ -30,6 +32,7 @@ interface QuestHubProps {
   books: Book[];
   logs: ReadingLogEntry[];
   reviews: BookReview[];
+  catalog: LibraryCatalogBook[];
   stats: {
     completedCount: number;
     readingCount: number;
@@ -62,6 +65,7 @@ interface QuestHubProps {
     monthlyPageGoal: number;
   }) => void;
   onOpenQuickLog: () => void;
+  onBorrowCatalogBook: (item: LibraryCatalogBook) => void;
   onOpenCatalog: () => void;
   onOpenBadges: () => void;
   onOpenReadingLog: () => void;
@@ -122,6 +126,7 @@ export function QuestHub({
   books,
   logs,
   reviews,
+  catalog,
   stats,
   onQuickAddPages,
   onMarkFinished,
@@ -130,6 +135,7 @@ export function QuestHub({
   onOpenReviews,
   onUpdateGoals,
   onOpenQuickLog,
+  onBorrowCatalogBook,
   onOpenCatalog,
   onOpenBadges,
   onOpenReadingLog,
@@ -580,6 +586,15 @@ export function QuestHub({
           ))}
         </div>
       </section>
+
+      {/* Popular Books Based on Student Ratings & Borrowing Records */}
+      <PopularBooksSection
+        catalog={catalog}
+        userBooks={books}
+        reviews={reviews}
+        limit={4}
+        onBorrowBook={onBorrowCatalogBook}
+      />
 
       {/* Weekly Activity + Recent Reflections */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-5">

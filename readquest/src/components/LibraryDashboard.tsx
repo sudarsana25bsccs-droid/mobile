@@ -28,6 +28,7 @@ import type {
 import { BookCover } from './BookCover';
 import { CatalogBookModal } from './CatalogBookModal';
 import { InventoryManagementView } from './InventoryManagementView';
+import { PopularBooksSection } from './PopularBooksSection';
 import { StarRating } from './StarRating';
 
 interface LibraryDashboardProps {
@@ -671,7 +672,14 @@ export function LibraryDashboard({
       )}
 
       {tab === 'activity' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="space-y-6">
+          <PopularBooksSection
+            catalog={catalog}
+            userBooks={books}
+            reviews={reviews}
+            limit={4}
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Recent Student Reading Activity */}
           <div className="quest-card rounded-3xl bg-white border border-amber-100 p-5 space-y-3">
             <h3 className="font-display text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -756,6 +764,7 @@ export function LibraryDashboard({
                 ))}
               </div>
             )}
+          </div>
           </div>
         </div>
       )}
